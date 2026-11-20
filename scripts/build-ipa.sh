@@ -9,7 +9,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 app="$work/Payload/5IVEINDO.app"
 mkdir -p "$app"
-cp "$project/App/Info.plist" "$project/App/"AppIcon*.png "$app/"
+cp "$project/App/Info.plist" "$project/App/BrandLandscape.jpg" "$project/App/"AppIcon*.png "$app/"
 printf '%s' 'APPL????' > "$app/PkgInfo"
 options=(-std=gnu17 -fobjc-arc -fblocks -Os -Wall -Wextra -Werror -Wno-unused-parameter)
 source_file="$project/App/main.m"

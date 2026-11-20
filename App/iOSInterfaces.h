@@ -7,6 +7,9 @@ typedef signed char BOOL;
 typedef long NSInteger;
 typedef unsigned long NSUInteger;
 typedef double CGFloat;
+typedef struct { CGFloat x, y; } CGPoint;
+typedef struct { CGFloat width, height; } CGSize;
+typedef struct { CGPoint origin; CGSize size; } CGRect;
 typedef double NSTimeInterval;
 typedef NSUInteger NSStringCompareOptions;
 typedef NSUInteger NSSearchPathDirectory;
@@ -175,11 +178,27 @@ typedef NSInteger UIAlertActionStyle;
 typedef NSInteger UIKeyboardType;
 typedef NSInteger UITextAutocapitalizationType;
 typedef NSInteger UITextAutocorrectionType;
+typedef NSInteger UIInterfaceOrientation;
+typedef NSUInteger UIInterfaceOrientationMask;
+typedef NSInteger UIViewContentMode;
+typedef NSInteger UIStackViewDistribution;
+typedef NSInteger UIStackViewAlignment;
+typedef NSInteger UIScrollViewContentInsetAdjustmentBehavior;
+typedef unsigned long long UIAccessibilityTraits;
+typedef float UILayoutPriority;
 enum {
     UIUserInterfaceStyleDark = 2,
+    UILayoutConstraintAxisHorizontal = 0,
     UILayoutConstraintAxisVertical = 1,
+    UIInterfaceOrientationLandscapeRight = 3,
+    UIInterfaceOrientationMaskLandscape = (1 << 3) | (1 << 4),
+    UIViewContentModeScaleAspectFit = 1,
+    UIStackViewDistributionFillEqually = 1,
+    UIStackViewAlignmentFill = 0,
+    UIStackViewAlignmentCenter = 3,
+    UIScrollViewContentInsetAdjustmentNever = 2,
     UIControlEventTouchUpInside = 1 << 6,
-    UIButtonConfigurationSizeLarge = 3,
+    UIButtonConfigurationSizeMedium = 2,
     UIAlertControllerStyleAlert = 1,
     UIAlertActionStyleDefault = 0,
     UIAlertActionStyleCancel = 1,
@@ -188,12 +207,13 @@ enum {
     UITextAutocorrectionTypeNo = 1
 };
 
-extern UIFontTextStyle const UIFontTextStyleFootnote, UIFontTextStyleLargeTitle, UIFontTextStyleSubheadline, UIFontTextStyleTitle2;
-extern UIFontWeight const UIFontWeightHeavy;
+extern UIFontTextStyle const UIFontTextStyleFootnote, UIFontTextStyleSubheadline, UIFontTextStyleTitle2;
+extern UIAccessibilityTraits const UIAccessibilityTraitHeader;
+#define UILayoutPriorityDefaultLow ((UILayoutPriority)250)
 
 @class UIView, UIViewController, NSLayoutConstraint, NSLayoutDimension, NSLayoutXAxisAnchor, NSLayoutYAxisAnchor;
 @class UIButtonConfiguration, UIAction, UIAlertAction, UITextField, UIWindowScene;
-@class UIPopoverPresentationController;
+@class UIPopoverPresentationController, UIImage;
 
 @protocol UIApplicationDelegate
 @end
@@ -215,11 +235,6 @@ extern UIFontWeight const UIFontWeightHeavy;
 + (UIFont *)systemFontOfSize:(CGFloat)size weight:(UIFontWeight)weight;
 @end
 
-@interface UIFontMetrics : NSObject
-@property (class, readonly) UIFontMetrics *defaultMetrics;
-- (UIFont *)scaledFontForFont:(UIFont *)font;
-@end
-
 @interface NSLayoutAnchor<AnchorType> : NSObject
 - (NSLayoutConstraint *)constraintEqualToAnchor:(NSLayoutAnchor<AnchorType> *)anchor;
 - (NSLayoutConstraint *)constraintEqualToAnchor:(NSLayoutAnchor<AnchorType> *)anchor constant:(CGFloat)constant;
@@ -229,8 +244,12 @@ extern UIFontWeight const UIFontWeightHeavy;
 @interface NSLayoutYAxisAnchor : NSLayoutAnchor<NSLayoutYAxisAnchor *>
 @end
 @interface NSLayoutDimension : NSLayoutAnchor<NSLayoutDimension *>
+- (NSLayoutConstraint *)constraintGreaterThanOrEqualToAnchor:(NSLayoutDimension *)anchor constant:(CGFloat)constant;
+- (NSLayoutConstraint *)constraintEqualToAnchor:(NSLayoutDimension *)anchor multiplier:(CGFloat)multiplier;
+- (NSLayoutConstraint *)constraintGreaterThanOrEqualToConstant:(CGFloat)constant;
 @end
 @interface NSLayoutConstraint : NSObject
+@property (getter=isActive) BOOL active;
 + (void)activateConstraints:(NSArray<NSLayoutConstraint *> *)constraints;
 @end
 
@@ -240,10 +259,23 @@ extern UIFontWeight const UIFontWeightHeavy;
 @property (readonly) NSLayoutXAxisAnchor *leadingAnchor;
 @property (readonly) NSLayoutXAxisAnchor *trailingAnchor;
 @property (readonly) NSLayoutDimension *widthAnchor;
+@property (readonly) NSLayoutDimension *heightAnchor;
+@end
+
+@interface CALayer : NSObject
+@property CGFloat cornerRadius;
 @end
 
 @interface UIView : UIResponder
 @property UIColor *backgroundColor;
+@property UIColor *tintColor;
+@property (readonly) CALayer *layer;
+@property CGRect bounds;
+@property UIViewContentMode contentMode;
+@property BOOL clipsToBounds;
+@property BOOL isAccessibilityElement;
+@property (copy) NSString *accessibilityLabel;
+@property UIAccessibilityTraits accessibilityTraits;
 @property BOOL translatesAutoresizingMaskIntoConstraints;
 @property (readonly) UILayoutGuide *safeAreaLayoutGuide;
 @property (readonly) NSLayoutYAxisAnchor *topAnchor;
@@ -251,7 +283,19 @@ extern UIFontWeight const UIFontWeightHeavy;
 @property (readonly) NSLayoutXAxisAnchor *leadingAnchor;
 @property (readonly) NSLayoutXAxisAnchor *trailingAnchor;
 @property (readonly) NSLayoutDimension *widthAnchor;
+@property (readonly) NSLayoutDimension *heightAnchor;
 - (void)addSubview:(UIView *)view;
+- (void)setContentHuggingPriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis;
+- (void)setContentCompressionResistancePriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis;
+@end
+
+@interface UIImage : NSObject
++ (UIImage *)imageNamed:(NSString *)name;
++ (UIImage *)systemImageNamed:(NSString *)name;
+@end
+
+@interface UIImageView : UIView
+- (instancetype)initWithImage:(UIImage *)image;
 @end
 
 @interface UIViewController : UIResponder
@@ -259,16 +303,21 @@ extern UIFontWeight const UIFontWeightHeavy;
 @property UIUserInterfaceStyle overrideUserInterfaceStyle;
 @property (readonly) UIPopoverPresentationController *popoverPresentationController;
 - (void)viewDidLoad;
+- (void)viewDidLayoutSubviews;
 - (void)presentViewController:(UIViewController *)controller animated:(BOOL)animated completion:(void (^)(void))completion;
 @end
 
 @interface UIScrollView : UIView
+@property UIScrollViewContentInsetAdjustmentBehavior contentInsetAdjustmentBehavior;
 @property (readonly) UILayoutGuide *contentLayoutGuide;
 @property (readonly) UILayoutGuide *frameLayoutGuide;
 @end
 
 @interface UIStackView : UIView
 @property UILayoutConstraintAxis axis;
+@property UIStackViewDistribution distribution;
+@property UIStackViewAlignment alignment;
+- (instancetype)initWithArrangedSubviews:(NSArray<UIView *> *)views;
 @property CGFloat spacing;
 - (void)addArrangedSubview:(UIView *)view;
 - (void)setCustomSpacing:(CGFloat)spacing afterView:(UIView *)view;
@@ -291,6 +340,8 @@ extern UIFontWeight const UIFontWeightHeavy;
 @interface UIButtonConfiguration : NSObject
 @property (copy) NSString *title;
 @property UIButtonConfigurationSize buttonSize;
+@property UIImage *image;
+@property CGFloat imagePadding;
 @property UIColor *baseBackgroundColor;
 @property UIColor *baseForegroundColor;
 + (instancetype)filledButtonConfiguration;

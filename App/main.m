@@ -80,14 +80,24 @@ static NSString *FileHash(NSURL *url) {
 @end
 
 @interface HomeController : UIViewController
-@property (nonatomic, strong) UIStackView *panel;
 @property (nonatomic, strong) UILabel *status;
 @property (nonatomic, strong) UIButton *play;
 @property (nonatomic, strong) UIButton *settings;
+@property (nonatomic, strong) UIStackView *dashboard;
+@property (nonatomic, strong) NSLayoutConstraint *splitWidth;
+@property (nonatomic, strong) NSLayoutConstraint *dashboardMinHeight;
 @property (nonatomic, strong) NSURL *readyPackage;
 @end
 
 @implementation HomeController
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    return UIInterfaceOrientationMaskLandscape;
+}
+
+- (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
+    return UIInterfaceOrientationLandscapeRight;
+}
+
 - (UILabel *)label:(NSString *)text style:(UIFontTextStyle)style color:(UIColor *)color {
     UILabel *label = [UILabel new];
     label.text = text;
@@ -98,69 +108,126 @@ static NSString *FileHash(NSURL *url) {
     return label;
 }
 
-- (UIButton *)button:(NSString *)title action:(SEL)action primary:(BOOL)primary {
-    UIButtonConfiguration *configuration = primary ? [UIButtonConfiguration filledButtonConfiguration] :
-        [UIButtonConfiguration tintedButtonConfiguration];
+- (UIButton *)button:(NSString *)title symbol:(NSString *)symbol action:(SEL)action primary:(BOOL)primary {
+    UIButtonConfiguration *configuration = [UIButtonConfiguration filledButtonConfiguration];
     configuration.title = title;
-    configuration.buttonSize = UIButtonConfigurationSizeLarge;
-    configuration.baseBackgroundColor = [UIColor colorWithRed:0.38 green:0.91 blue:0.73 alpha:1];
-    configuration.baseForegroundColor = primary ? UIColor.blackColor : UIColor.whiteColor;
+    configuration.image = [UIImage systemImageNamed:symbol];
+    configuration.imagePadding = 6;
+    configuration.buttonSize = UIButtonConfigurationSizeMedium;
+    configuration.baseBackgroundColor = primary ? [UIColor colorWithRed:0.78 green:0.04 blue:0.07 alpha:1] :
+        [UIColor colorWithRed:0.14 green:0.14 blue:0.16 alpha:1];
+    configuration.baseForegroundColor = UIColor.whiteColor;
     UIButton *button = [UIButton buttonWithConfiguration:configuration primaryAction:nil];
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+    [button.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
     return button;
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = [UIColor colorWithRed:0.055 green:0.075 blue:0.10 alpha:1];
+    self.view.backgroundColor = [UIColor colorWithRed:0.033 green:0.033 blue:0.04 alpha:1];
+    self.view.tintColor = [UIColor colorWithRed:1 green:0.36 blue:0.39 alpha:1];
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
 
     UIScrollView *scroll = [UIScrollView new];
+    scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:scroll];
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-
-    self.panel = [UIStackView new];
-    self.panel.axis = UILayoutConstraintAxisVertical;
-    self.panel.spacing = 14;
-    self.panel.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:self.panel];
     UILayoutGuide *content = scroll.contentLayoutGuide;
+    UILayoutGuide *frame = scroll.frameLayoutGuide;
+
+    UIImageView *artwork = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"BrandLandscape.jpg"]];
+    artwork.contentMode = UIViewContentModeScaleAspectFit;
+    artwork.backgroundColor = UIColor.blackColor;
+    artwork.clipsToBounds = YES;
+    artwork.layer.cornerRadius = 14;
+    artwork.isAccessibilityElement = YES;
+    artwork.accessibilityLabel = @"5IVEINDO Roleplay";
+    [artwork setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [artwork setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [artwork setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
+
+    UIView *card = [UIView new];
+    card.backgroundColor = [UIColor colorWithRed:0.074 green:0.074 blue:0.085 alpha:1];
+    card.layer.cornerRadius = 14;
+
+    UIStackView *controls = [UIStackView new];
+    controls.axis = UILayoutConstraintAxisVertical;
+    controls.spacing = 8;
+    controls.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:controls];
+
+    UILabel *heading = [self label:@"Server Indonesia" style:UIFontTextStyleTitle2 color:UIColor.whiteColor];
+    heading.accessibilityTraits = UIAccessibilityTraitHeader;
+    [controls addArrangedSubview:heading];
+    UILabel *address = [self label:ServerAddress style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor];
+    [controls addArrangedSubview:address];
+    [controls setCustomSpacing:16 afterView:address];
+
+    self.play = [self button:@"Siapkan sesi" symbol:@"play.fill" action:@selector(prepareSession) primary:YES];
+    [controls addArrangedSubview:self.play];
+
+    UIButton *copy = [self button:@"Salin" symbol:@"doc.on.doc" action:@selector(copyServer) primary:NO];
+    copy.accessibilityLabel = @"Salin alamat server";
+    self.settings = [self button:@"Paket RP" symbol:@"slider.horizontal.3" action:@selector(configure) primary:NO];
+    UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[copy, self.settings]];
+    actions.axis = UILayoutConstraintAxisHorizontal;
+    actions.distribution = UIStackViewDistributionFillEqually;
+    actions.spacing = 8;
+    [controls addArrangedSubview:actions];
+
+    self.status = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
+    [controls addArrangedSubview:self.status];
+
+    self.dashboard = [[UIStackView alloc] initWithArrangedSubviews:@[artwork, card]];
+    self.dashboard.axis = UILayoutConstraintAxisHorizontal;
+    self.dashboard.alignment = UIStackViewAlignmentCenter;
+    self.dashboard.spacing = 16;
+    self.dashboard.translatesAutoresizingMaskIntoConstraints = NO;
+    [scroll addSubview:self.dashboard];
+
+    self.splitWidth = [artwork.widthAnchor constraintEqualToAnchor:self.dashboard.widthAnchor multiplier:0.54];
+    self.dashboardMinHeight = [self.dashboard.heightAnchor constraintGreaterThanOrEqualToAnchor:frame.heightAnchor constant:-28];
     [NSLayoutConstraint activateConstraints:@[
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],
         [scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
-        [self.panel.topAnchor constraintEqualToAnchor:content.topAnchor constant:36],
-        [self.panel.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-28],
-        [self.panel.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:24],
-        [self.panel.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-24],
-        [self.panel.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-48]
+        [self.dashboard.topAnchor constraintEqualToAnchor:content.topAnchor constant:14],
+        [self.dashboard.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-14],
+        [self.dashboard.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:14],
+        [self.dashboard.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-14],
+        [self.dashboard.widthAnchor constraintEqualToAnchor:frame.widthAnchor constant:-28],
+        self.dashboardMinHeight,
+        [artwork.heightAnchor constraintEqualToAnchor:artwork.widthAnchor multiplier:0.5],
+        self.splitWidth,
+        [controls.topAnchor constraintEqualToAnchor:card.topAnchor constant:16],
+        [controls.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-16],
+        [controls.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+        [controls.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16]
     ]];
-
-    UIColor *accent = [UIColor colorWithRed:0.38 green:0.91 blue:0.73 alpha:1];
-    UILabel *brand = [self label:@"5IVEINDO" style:UIFontTextStyleLargeTitle color:accent];
-    brand.font = [UIFontMetrics.defaultMetrics scaledFontForFont:[UIFont systemFontOfSize:43 weight:UIFontWeightHeavy]];
-    [self.panel addArrangedSubview:brand];
-    [self.panel addArrangedSubview:[self label:@"Roleplay Indonesia" style:UIFontTextStyleTitle2 color:UIColor.whiteColor]];
-    UILabel *address = [self label:ServerAddress style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor];
-    [self.panel addArrangedSubview:address];
-    [self.panel setCustomSpacing:28 afterView:address];
-
-    self.play = [self button:@"Siapkan sesi" action:@selector(prepareSession) primary:YES];
-    self.settings = [self button:@"Pengaturan paket RP" action:@selector(configure) primary:NO];
-    [self.panel addArrangedSubview:self.play];
-    [self.panel addArrangedSubview:[self button:@"Salin alamat server" action:@selector(copyServer) primary:NO]];
-    [self.panel addArrangedSubview:self.settings];
-    self.status = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
-    [self.panel addArrangedSubview:self.status];
     [self updateStatus];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    // A resized iPad window can be narrower than a landscape iPhone.
+    BOOL stacked = self.dashboard.bounds.size.width < 530;
+    UILayoutConstraintAxis axis = stacked ? UILayoutConstraintAxisVertical : UILayoutConstraintAxisHorizontal;
+    if (self.dashboard.axis == axis) return;
+    self.splitWidth.active = NO;
+    self.dashboardMinHeight.active = NO;
+    self.dashboard.axis = axis;
+    self.dashboard.alignment = stacked ? UIStackViewAlignmentFill : UIStackViewAlignmentCenter;
+    self.dashboardMinHeight.active = !stacked;
+    self.splitWidth.active = !stacked;
 }
 
 - (void)updateStatus {
     self.status.text = [[NSUserDefaults standardUserDefaults] stringForKey:ManifestKey].length ?
-        @"Siapkan sesi untuk memeriksa paket terbaru dari server komunitas." :
-        @"Tambahkan URL manifest dari admin untuk mengaktifkan pemeriksaan paket RP.";
+        @"Siapkan sesi untuk memeriksa paket terbaru." :
+        @"Paket RP belum dikonfigurasi.";
 }
 
 - (void)setLoading:(BOOL)loading {

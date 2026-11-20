@@ -12,6 +12,18 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert info["CFBundleIdentifier"] == "id.fiveindo.rp"
     assert info["CFBundleSupportedPlatforms"] == ["iPhoneOS"]
     assert info["MinimumOSVersion"] == "16.3"
+    landscape = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
+    assert info["UISupportedInterfaceOrientations"] == landscape
+    assert info["UISupportedInterfaceOrientations~ipad"] == landscape
+    assert info["UIRequiresFullScreen"] is True
+    assert archive.read(prefix + "BrandLandscape.jpg").startswith(b"\xff\xd8")
+    for icon, size in {
+        "AppIcon60@2x": 120, "AppIcon60@3x": 180, "AppIcon76": 76,
+        "AppIcon76@2x": 152, "AppIcon83.5@2x": 167,
+    }.items():
+        image = archive.read(prefix + icon + ".png")
+        assert image[:8] == b"\x89PNG\r\n\x1a\n"
+        assert struct.unpack_from(">II", image, 16) == (size, size)
     entry = archive.getinfo(prefix + info["CFBundleExecutable"])
     assert entry.external_attr >> 16 & 0o111, "Missing executable bit"
     executable = archive.read(entry)
@@ -37,4 +49,4 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert all(dep.startswith((b"/System/Library/", b"/usr/lib/")) for dep in dependencies)
     assert all("embedded.mobileprovision" not in name for name in archive.namelist())
     assert all(name.startswith(prefix) or name == "Payload/" for name in archive.namelist())
-    print("IPA verified | iPhoneOS arm64 | iOS 16.3+ | original app | requires iOS signing")
+    print("IPA verified | iPhoneOS arm64 | iOS 16.3+ | landscape and brand assets verified | requires iOS signing")

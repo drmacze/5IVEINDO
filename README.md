@@ -1,6 +1,6 @@
 # 5IVEINDO
 
-Aplikasi pendamping iPhone untuk komunitas GTA V IOS Indonesia. Versi 0.1.0 berjalan di iOS 16.3 atau lebih baru. Aplikasi menyalin alamat server komunitas, memeriksa manifest paket RP, meminta konfirmasi sebelum mengunduh, serta menyediakan ZIP yang sudah diperiksa ukuran dan SHA-256 di aplikasi File.
+Aplikasi pendamping iPhone untuk komunitas GTA V IOS Indonesia. Versi 0.2.0 memakai orientasi landscape dan berjalan di iOS 16.3 atau lebih baru. Aplikasi menyalin alamat server komunitas, memeriksa manifest paket RP, meminta konfirmasi sebelum mengunduh, serta menyediakan ZIP yang sudah diperiksa ukuran dan SHA-256 di aplikasi File.
 
 ## Pasang IPA
 

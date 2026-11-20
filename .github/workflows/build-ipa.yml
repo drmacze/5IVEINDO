@@ -11,10 +11,12 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Build with the iPhone SDK
         run: bash scripts/build-ipa.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: 5IVEINDO-unsigned
           path: build/5IVEINDO-unsigned.ipa

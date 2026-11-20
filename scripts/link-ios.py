@@ -27,12 +27,12 @@ NSUserDefaults NSURL NSURLRequest NSHTTPURLResponse NSJSONSerialization NSURLSes
 NSInputStream NSByteCountFormatter NSFileManager
 """
 UIKIT = """
-_UIApplicationMain _UIFontWeightHeavy _UIFontTextStyleFootnote _UIFontTextStyleLargeTitle
+_UIApplicationMain _UIAccessibilityTraitHeader _UIFontTextStyleFootnote
 _UIFontTextStyleSubheadline _UIFontTextStyleTitle2
 """
 UIKIT_CLASSES = """
-UIResponder UIViewController UIScrollView UIStackView UILabel UIColor UIButton
-UIButtonConfiguration UIFont UIFontMetrics NSLayoutConstraint UIAlertController
+UIResponder UIView UIViewController UIScrollView UIStackView UILabel UIColor UIButton UIImage UIImageView
+UIButtonConfiguration UIFont NSLayoutConstraint UIAlertController
 UIAlertAction UIPasteboard UIActivityViewController UIWindowScene UIWindow
 """
 
