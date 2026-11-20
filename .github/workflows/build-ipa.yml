@@ -1,0 +1,22 @@
+name: Build iPhone IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with the iPhone SDK
+        run: bash scripts/build-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 5IVEINDO-unsigned
+          path: build/5IVEINDO-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
