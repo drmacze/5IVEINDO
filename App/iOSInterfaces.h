@@ -26,6 +26,7 @@ typedef struct { NSUInteger location; NSUInteger length; } NSRange;
 #define NSNotFound 0x7fffffffffffffffL
 enum {
     NSRegularExpressionSearch = 1024,
+    NSUTF8StringEncoding = 4,
     NSDocumentDirectory = 9,
     NSUserDomainMask = 1,
     NSURLRequestReloadIgnoringLocalCacheData = 1,
@@ -47,6 +48,8 @@ __attribute__((objc_root_class))
 @interface NSString : NSObject
 @property (readonly) NSUInteger length;
 @property (readonly) NSString *lowercaseString;
+- (instancetype)initWithData:(NSData *)data encoding:(NSUInteger)encoding;
+- (NSString *)stringByAppendingString:(NSString *)string;
 + (instancetype)stringWithFormat:(NSString *)format, ...;
 - (BOOL)isEqualToString:(NSString *)string;
 - (NSRange)rangeOfString:(NSString *)string options:(NSStringCompareOptions)options;
@@ -64,11 +67,16 @@ __attribute__((objc_root_class))
 @end
 
 @interface NSDictionary<KeyType, __covariant ObjectType> : NSObject
++ (instancetype)dictionaryWithObjects:(const id [])objects forKeys:(const id [])keys count:(NSUInteger)count;
 - (ObjectType)objectForKeyedSubscript:(KeyType)key;
 - (unsigned long long)fileSize;
 @end
 
 @interface NSNumber : NSObject
++ (NSNumber *)numberWithBool:(BOOL)value;
++ (NSNumber *)numberWithChar:(signed char)value;
++ (NSNumber *)numberWithInt:(int)value;
+- (BOOL)boolValue;
 - (long long)longLongValue;
 - (double)doubleValue;
 @end
@@ -79,6 +87,10 @@ __attribute__((objc_root_class))
 
 @interface NSUserDefaults : NSObject
 @property (class, readonly) NSUserDefaults *standardUserDefaults;
+- (BOOL)boolForKey:(NSString *)key;
+- (void)setBool:(BOOL)value forKey:(NSString *)key;
+- (NSDictionary *)dictionaryForKey:(NSString *)key;
+- (NSData *)dataForKey:(NSString *)key;
 - (NSString *)stringForKey:(NSString *)key;
 - (void)setObject:(id)value forKey:(NSString *)key;
 - (void)removeObjectForKey:(NSString *)key;
@@ -96,6 +108,7 @@ __attribute__((objc_root_class))
 @end
 
 @interface NSURLRequest : NSObject
+@property (readonly) NSURL *URL;
 + (instancetype)requestWithURL:(NSURL *)url cachePolicy:(NSURLRequestCachePolicy)cachePolicy timeoutInterval:(NSTimeInterval)seconds;
 @end
 
@@ -108,10 +121,12 @@ __attribute__((objc_root_class))
 @end
 
 @interface NSData : NSObject
+- (NSString *)base64EncodedStringWithOptions:(NSUInteger)options;
 @property (readonly) NSUInteger length;
 @end
 
 @interface NSJSONSerialization : NSObject
++ (NSData *)dataWithJSONObject:(id)object options:(NSUInteger)options error:(NSError **)error;
 + (id)JSONObjectWithData:(NSData *)data options:(NSJSONReadingOptions)options error:(NSError **)error;
 @end
 
@@ -197,6 +212,7 @@ enum {
     UIStackViewAlignmentFill = 0,
     UIStackViewAlignmentCenter = 3,
     UIScrollViewContentInsetAdjustmentNever = 2,
+    NSTextAlignmentCenter = 1,
     UIControlEventTouchUpInside = 1 << 6,
     UIButtonConfigurationSizeMedium = 2,
     UIAlertControllerStyleAlert = 1,
@@ -254,6 +270,8 @@ extern UIAccessibilityTraits const UIAccessibilityTraitHeader;
 @end
 
 @interface UILayoutGuide : NSObject
+@property (readonly) NSLayoutXAxisAnchor *centerXAnchor;
+@property (readonly) NSLayoutYAxisAnchor *centerYAnchor;
 @property (readonly) NSLayoutYAxisAnchor *topAnchor;
 @property (readonly) NSLayoutYAxisAnchor *bottomAnchor;
 @property (readonly) NSLayoutXAxisAnchor *leadingAnchor;
@@ -273,11 +291,15 @@ extern UIAccessibilityTraits const UIAccessibilityTraitHeader;
 @property CGRect bounds;
 @property UIViewContentMode contentMode;
 @property BOOL clipsToBounds;
+@property (getter=isHidden) BOOL hidden;
+@property (getter=isOpaque) BOOL opaque;
 @property BOOL isAccessibilityElement;
 @property (copy) NSString *accessibilityLabel;
 @property UIAccessibilityTraits accessibilityTraits;
 @property BOOL translatesAutoresizingMaskIntoConstraints;
 @property (readonly) UILayoutGuide *safeAreaLayoutGuide;
+@property (readonly) NSLayoutXAxisAnchor *centerXAnchor;
+@property (readonly) NSLayoutYAxisAnchor *centerYAnchor;
 @property (readonly) NSLayoutYAxisAnchor *topAnchor;
 @property (readonly) NSLayoutYAxisAnchor *bottomAnchor;
 @property (readonly) NSLayoutXAxisAnchor *leadingAnchor;
@@ -302,12 +324,15 @@ extern UIAccessibilityTraits const UIAccessibilityTraitHeader;
 @property UIView *view;
 @property UIUserInterfaceStyle overrideUserInterfaceStyle;
 @property (readonly) UIPopoverPresentationController *popoverPresentationController;
+@property (readonly) UIViewController *presentedViewController;
+- (void)dismissViewControllerAnimated:(BOOL)animated completion:(void (^)(void))completion;
 - (void)viewDidLoad;
 - (void)viewDidLayoutSubviews;
 - (void)presentViewController:(UIViewController *)controller animated:(BOOL)animated completion:(void (^)(void))completion;
 @end
 
 @interface UIScrollView : UIView
+@property BOOL bounces;
 @property UIScrollViewContentInsetAdjustmentBehavior contentInsetAdjustmentBehavior;
 @property (readonly) UILayoutGuide *contentLayoutGuide;
 @property (readonly) UILayoutGuide *frameLayoutGuide;
@@ -324,6 +349,7 @@ extern UIAccessibilityTraits const UIAccessibilityTraitHeader;
 @end
 
 @interface UILabel : UIView
+@property NSInteger textAlignment;
 @property (copy) NSString *text;
 @property UIColor *textColor;
 @property UIFont *font;
@@ -396,3 +422,94 @@ extern UIAccessibilityTraits const UIAccessibilityTraitHeader;
 @end
 
 extern int UIApplicationMain(int argc, char *argv[], NSString *principal, NSString *delegate);
+
+@interface WKFrameInfo : NSObject
+@property (readonly, getter=isMainFrame) BOOL mainFrame;
+@end
+@interface WKScriptMessage : NSObject
+@property (readonly) NSString *name;
+@property (readonly) id body;
+@property (readonly) WKFrameInfo *frameInfo;
+@end
+@class WKUserContentController;
+@protocol WKScriptMessageHandler
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message;
+@end
+@protocol WKNavigationDelegate
+@end
+@interface WKUserContentController : NSObject
+- (void)addScriptMessageHandler:(id<WKScriptMessageHandler>)handler name:(NSString *)name;
+@end
+@interface WKWebViewConfiguration : NSObject
+@property WKUserContentController *userContentController;
+@end
+typedef NSInteger WKNavigationActionPolicy;
+enum { WKNavigationActionPolicyCancel = 0, WKNavigationActionPolicyAllow = 1 };
+@interface WKNavigationAction : NSObject
+@property (readonly) NSURLRequest *request;
+@end
+@class WKNavigation;
+@interface WKWebView : UIView
+@property (weak) id<WKNavigationDelegate> navigationDelegate;
+@property (readonly) UIScrollView *scrollView;
+- (instancetype)initWithFrame:(CGRect)frame configuration:(WKWebViewConfiguration *)configuration;
+- (WKNavigation *)loadFileURL:(NSURL *)URL allowingReadAccessToURL:(NSURL *)readAccessURL;
+- (void)evaluateJavaScript:(NSString *)script completionHandler:(void (^)(id, NSError *))completion;
+@end
+
+@interface NSBundle : NSObject
+@property (class, readonly) NSBundle *mainBundle;
+@property (readonly) NSURL *resourceURL;
+- (NSURL *)URLForResource:(NSString *)name withExtension:(NSString *)extension subdirectory:(NSString *)subpath;
+@end
+typedef NSInteger LAPolicy;
+enum { LAPolicyDeviceOwnerAuthentication = 2 };
+@interface LAContext : NSObject
+- (BOOL)canEvaluatePolicy:(LAPolicy)policy error:(NSError **)error;
+- (void)evaluatePolicy:(LAPolicy)policy localizedReason:(NSString *)reason reply:(void (^)(BOOL, NSError *))reply;
+- (void)invalidate;
+@end
+
+@class NSProgress;
+@interface NSItemProvider : NSObject
+- (NSProgress *)loadDataRepresentationForTypeIdentifier:(NSString *)identifier completionHandler:(void (^)(NSData *, NSError *))completion;
+@end
+@interface PHPickerFilter : NSObject
+@property (class, readonly) PHPickerFilter *imagesFilter;
+@end
+@interface PHPickerConfiguration : NSObject
+@property NSInteger selectionLimit;
+@property PHPickerFilter *filter;
+@end
+@interface PHPickerResult : NSObject
+@property (readonly) NSItemProvider *itemProvider;
+@end
+@protocol PHPickerViewControllerDelegate
+@end
+@interface PHPickerViewController : UIViewController
+@property (weak) id<PHPickerViewControllerDelegate> delegate;
+- (instancetype)initWithConfiguration:(PHPickerConfiguration *)configuration;
+@end
+
+@interface SFSafariViewController : UIViewController
+- (instancetype)initWithURL:(NSURL *)url;
+@end
+
+typedef const struct __CFData *CFDataRef;
+typedef const struct __CFDictionary *CFDictionaryRef;
+typedef const struct __CFString *CFStringRef;
+typedef const struct __CFAllocator *CFAllocatorRef;
+typedef const void *CFTypeRef;
+typedef struct CGImage *CGImageRef;
+typedef struct CGImageSource *CGImageSourceRef;
+extern CFStringRef const kCGImageSourceCreateThumbnailFromImageAlways;
+extern CFStringRef const kCGImageSourceCreateThumbnailWithTransform;
+extern CFStringRef const kCGImageSourceThumbnailMaxPixelSize;
+extern CGImageSourceRef CGImageSourceCreateWithData(CFDataRef data, CFDictionaryRef options);
+extern CGImageRef CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef source, size_t index, CFDictionaryRef options);
+extern void CGImageRelease(CGImageRef image);
+extern void CFRelease(CFTypeRef object);
+extern NSData *UIImageJPEGRepresentation(UIImage *image, CGFloat quality);
+@interface UIImage (ImageFromCoreGraphics)
++ (UIImage *)imageWithCGImage:(CGImageRef)image;
+@end

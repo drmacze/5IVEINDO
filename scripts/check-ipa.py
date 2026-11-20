@@ -24,6 +24,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         image = archive.read(prefix + icon + ".png")
         assert image[:8] == b"\x89PNG\r\n\x1a\n"
         assert struct.unpack_from(">II", image, 16) == (size, size)
+    for resource in ("index.html", "style.css", "app.js", "catalog.js"):
+        assert archive.getinfo(prefix + "Interface/" + resource).file_size > 0
+    assert "NSFaceIDUsageDescription" in info
     entry = archive.getinfo(prefix + info["CFBundleExecutable"])
     assert entry.external_attr >> 16 & 0o111, "Missing executable bit"
     executable = archive.read(entry)
@@ -44,7 +47,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         position += size
     assert position == 32 + commands_size
     assert build_platforms == [(2, (16 << 16) | (3 << 8))], "Expected physical iOS devices, minimum 16.3"
-    for framework in (b"UIKit", b"Foundation"):
+    for framework in (b"UIKit", b"Foundation", b"WebKit", b"PhotosUI", b"LocalAuthentication"):
         assert b"/System/Library/Frameworks/" + framework + b".framework/" + framework in dependencies
     assert all(dep.startswith((b"/System/Library/", b"/usr/lib/")) for dep in dependencies)
     assert all("embedded.mobileprovision" not in name for name in archive.namelist())

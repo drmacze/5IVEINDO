@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file:; script-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#101014">
+  <title>5IVEINDO Roleplay</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="intro" class="intro" hidden aria-hidden="true">
+    <div class="intro-line"></div>
+    <div class="intro-word" data-word="5IVEINDO">5IVEINDO</div>
+    <span>ROLEPLAY INDONESIA</span>
+  </div>
+  <div class="shell">
+    <aside class="rail" aria-label="Navigasi">
+      <button class="brand-mark" data-go="home" aria-label="Beranda"><img src="../AppIcon60@3x.png" alt=""></button>
+      <nav id="navigation" aria-label="Halaman utama"></nav>
+      <button class="nav-item rail-settings" data-go="settings"><span data-icon="settings"></span><span>Settings</span></button>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="top-title"><span class="brand-dash"></span><span id="page-label">Beranda</span></div>
+        <button class="avatar" id="profile-button" data-go="settings" aria-label="Buka profil" title="Profil"><span data-icon="user"></span><img alt="" hidden></button>
+      </header>
+      <main id="pages" tabindex="-1">
+        <section id="home" class="page home">
+          <div class="hero">
+            <img src="../BrandLandscape.jpg" alt="5IVEINDO Roleplay">
+          </div>
+          <div class="home-bottom">
+            <div class="home-copy"><p class="eyebrow">SERVER INDONESIA</p><h1>Mulai roleplay</h1></div>
+            <button class="button primary" data-go="whitelist"><span data-icon="shield"></span>Whitelist<span data-icon="arrow"></span></button>
+          </div>
+        </section>
+
+        <section id="whitelist" class="page" hidden>
+          <div class="page-head"><h1>Whitelist</h1><p>Siapkan profil, pelajari aturan, lalu verifikasi akses bersama admin komunitas.</p></div>
+          <div class="whitelist-grid">
+            <div class="panel steps">
+              <div><span class="step">01</span><div><h2>Lengkapi profil</h2><p>Simpan username dan nama tampilan di perangkat ini.</p></div><button class="text-button" data-go="settings">Profil <span data-icon="arrow"></span></button></div>
+              <div><span class="step">02</span><div><h2>Pahami aturan RP</h2><p>Baca peraturan dan istilah sebelum masuk kota.</p></div><button class="text-button" data-go="rules">Rules <span data-icon="arrow"></span></button></div>
+              <div><span class="step">03</span><div><h2>Verifikasi komunitas</h2><p>Ikuti instruksi admin melalui Discord resmi komunitas.</p></div><button class="text-button" data-go="guide">Panduan <span data-icon="arrow"></span></button></div>
+            </div>
+            <div class="panel access-card">
+              <span class="feature-icon" data-icon="shield"></span>
+              <h2>Akses server</h2><p>Untuk pemain yang sudah mendapat akses dari admin.</p>
+              <button class="button secondary" data-native="prepare"><span data-icon="play"></span>Siapkan sesi GTA</button>
+              <button class="text-button" data-native="copy"><span data-icon="copy"></span>Salin alamat server</button>
+              <p class="muted small">Status whitelist dikonfirmasi oleh admin komunitas.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="shop" class="page" hidden>
+          <div class="page-head"><h1>Shop</h1><p>Pratinjau katalog dari Festive Surprise 2014 hingga The Criminal Enterprises, Juli 2022.</p></div>
+          <div class="shop-tools">
+            <div id="categories" class="categories" aria-label="Kategori katalog"></div>
+            <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Cari nama atau DLC" aria-label="Cari nama atau DLC" autocomplete="off"></label>
+          </div>
+          <div id="catalogue" class="catalogue" aria-label="Item toko"></div>
+          <p id="catalogue-empty" class="muted blank" hidden>Tidak ada item yang cocok.</p>
+        </section>
+
+        <section id="gacha" class="page" hidden>
+          <div class="page-head"><h1>Gacha</h1></div>
+          <div class="feature panel"><div class="feature-art gacha-art"><span data-icon="box"></span></div><div class="feature-copy"><span class="chip"><span data-icon="lock"></span>Segera hadir</span><h2>Peti hadiah</h2><p>Isi peti, peluang hadiah, dan cara mendapatkannya akan diumumkan ketika fitur tersedia.</p></div></div>
+        </section>
+
+        <section id="maps" class="page" hidden>
+          <div class="page-head"><h1>Maps</h1></div>
+          <div class="feature panel"><div class="feature-art map-art"><span data-icon="map"></span></div><div class="feature-copy"><h2>Los Santos &amp; Blaine County</h2><p>Jelajahi lokasi, layanan, dan penanda di peta interaktif GTA V.</p><button class="button primary" data-native="map"><span data-icon="map"></span>Buka peta interaktif<span data-icon="external"></span></button><p class="small muted">Peta komunitas oleh The GTA Map. Memerlukan internet.</p></div></div>
+        </section>
+
+        <section id="rules" class="page" hidden>
+          <div class="page-head"><h1>Rules</h1><p>Panduan dasar RP 5IVEINDO. Ikuti ketentuan terbaru dari moderator komunitas.</p></div>
+          <div class="rules-grid">
+            <article class="panel article"><span data-icon="people"></span><h2>Saling menghormati</h2><p>Hormati pemain dan staf. Hentikan adegan yang melanggar batas pemain. Hindari pelecehan, diskriminasi, dan provokasi pribadi.</p></article>
+            <article class="panel article"><span data-icon="user"></span><h2>Jaga karakter</h2><p>Pilih nama karakter yang sesuai dengan dunia RP. Pisahkan percakapan karakter (IC) dari hal di luar karakter (OOC).</p></article>
+            <article class="panel article"><span data-icon="eye"></span><h2>Metagaming &amp; powergaming</h2><p>Karakter hanya boleh bertindak berdasarkan informasi yang ia peroleh di dalam cerita. Beri pemain lain kesempatan merespons keputusanmu.</p></article>
+            <article class="panel article"><span data-icon="shield"></span><h2>Konflik dan NLR</h2><p>Bangun alasan RP sebelum memulai konflik. Setelah respawn, ikuti arahan moderator soal ingatan karakter dan kembali ke adegan.</p></article>
+            <article class="panel article"><span data-icon="lock"></span><h2>Ekonomi dan fair play</h2><p>Hindari cheat, eksploitasi bug, serta akun alternatif untuk memindahkan keuntungan. Laporkan masalah ke moderator melalui jalur bantuan komunitas.</p></article>
+            <article class="panel article"><span data-icon="book"></span><h2>Kamus RP</h2><p>IC berarti di dalam karakter. OOC berarti di luar karakter. NLR adalah aturan tentang kelanjutan karakter setelah kematian.</p></article>
+          </div>
+          <button class="text-button source" data-native="rules"><span data-icon="external"></span>Referensi aturan iMe Roleplay</button>
+        </section>
+
+        <section id="guide" class="page" hidden>
+          <div class="page-head"><h1>Cara Main</h1><p>Urutan persiapan untuk masuk ke sesi 5IVEINDO dari iPhone.</p></div>
+          <div class="panel steps guide-steps">
+            <div><span class="step">01</span><div><h2>Siapkan GTA V</h2><p>Pastikan game dan launchernya sudah bisa dibuka di perangkatmu.</p></div></div>
+            <div><span class="step">02</span><div><h2>Ikuti verifikasi komunitas</h2><p>Baca rules dan cek instruksi akses di Discord komunitas. Admin yang menentukan akses server.</p></div></div>
+            <div><span class="step">03</span><div><h2>Siapkan paket RP</h2><p>Jika admin menyediakan URL manifest, masukkan di Settings, lalu jalankan Siapkan sesi GTA.</p></div></div>
+            <div><span class="step">04</span><div><h2>Masuk lewat launcher</h2><p>Salin alamat server. Di launcher, buka GTA Online → Server Komunitas dan tempel alamat tersebut.</p></div><button class="text-button" data-native="copy">Salin alamat</button></div>
+          </div>
+          <button class="text-button source" data-native="guide"><span data-icon="external"></span>Referensi panduan iMe Roleplay</button>
+        </section>
+
+        <section id="help" class="page" hidden>
+          <div class="page-head"><h1>FAQ / Help</h1></div>
+          <div class="faq-list">
+            <details class="panel"><summary>Bagaimana saya tahu sudah masuk whitelist?</summary><p>Cek konfirmasi dari admin komunitas. Halaman Whitelist menyediakan langkah persiapan dan tombol untuk menyiapkan sesi.</p></details>
+            <details class="panel"><summary>Server tidak muncul setelah saya membuka launcher.</summary><p>Salin ulang alamat dan cek menu Server Komunitas. Jika masih gagal, cek pengumuman atau hubungi moderator untuk memastikan akses dan status server.</p></details>
+            <details class="panel"><summary>Di mana paket RP yang sudah diunduh?</summary><p>Buka File → Di iPhone Saya → 5IVEINDO → Paket RP. Saat admin memperbarui manifest, jalankan persiapan sesi lagi.</p></details>
+            <details class="panel"><summary>Kapan item Shop dan Gacha bisa didapatkan?</summary><p>Keduanya masih pratinjau. Jadwal ketersediaan dan harga menunggu pengumuman dari admin.</p></details>
+            <details class="panel"><summary>Apakah profil tersinkron dengan Discord?</summary><p>Username, nama tampilan, dan avatar ini tersimpan di iPhone atau iPad yang dipakai. Verifikasi di Discord dilakukan terpisah.</p></details>
+          </div>
+        </section>
+
+        <section id="settings" class="page" hidden>
+          <div class="page-head"><h1>Settings</h1></div>
+          <div class="settings-grid">
+            <form id="profile-form" class="panel form-panel">
+              <h2>Profil di perangkat</h2>
+              <div class="avatar-row"><div class="avatar profile-avatar" aria-hidden="true"><span data-icon="user"></span><img alt="" hidden></div><button type="button" class="button secondary" data-native="avatar"><span data-icon="camera"></span>Pilih dari Galeri</button></div>
+              <label>Username<input id="username" name="username" type="text" required pattern="[A-Za-z0-9_]{3,24}" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="nama_kamu"></label>
+              <label>Nama tampilan<input id="display-name" name="display-name" type="text" required maxlength="32" autocomplete="off" placeholder="Nama kamu"></label>
+              <p class="small muted">Username 3–24 karakter, memakai huruf, angka atau garis bawah.</p>
+              <button type="submit" class="button primary">Simpan profil</button>
+            </form>
+            <div class="settings-side">
+              <article class="panel form-panel"><h2>Keamanan</h2><p>Kunci aplikasi dengan Face ID, Touch ID, atau kode perangkat.</p><label class="switch-row"><span>Kunci aplikasi</span><input type="checkbox" id="app-lock" role="switch"><span class="switch" aria-hidden="true"></span></label></article>
+              <article class="panel form-panel"><h2>Paket RP</h2><p>Atur URL manifest dari admin untuk mengaktifkan pemeriksaan unduhan.</p><button class="button secondary" data-native="manifest"><span data-icon="settings"></span>Atur manifest</button></article>
+            </div>
+          </div>
+        </section>
+      </main>
+      <div id="notice" class="notice" role="status" hidden></div>
+    </div>
+  </div>
+</body>
+</html>

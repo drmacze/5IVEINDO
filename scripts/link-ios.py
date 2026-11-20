@@ -22,12 +22,12 @@ FOUNDATION = """
 ___CFConstantStringClassReference _NSStringFromClass
 """
 FOUNDATION_CLASSES = """
-NSObject NSString NSMutableString NSArray NSDictionary NSNumber NSCharacterSet
-NSUserDefaults NSURL NSURLRequest NSHTTPURLResponse NSJSONSerialization NSURLSession
+NSObject NSString NSMutableString NSArray NSDictionary NSCharacterSet
+NSNumber NSBundle NSData NSUserDefaults NSURL NSURLRequest NSHTTPURLResponse NSJSONSerialization NSURLSession
 NSInputStream NSByteCountFormatter NSFileManager
 """
 UIKIT = """
-_UIApplicationMain _UIAccessibilityTraitHeader _UIFontTextStyleFootnote
+_UIApplicationMain _UIImageJPEGRepresentation _UIFontTextStyleFootnote
 _UIFontTextStyleSubheadline _UIFontTextStyleTitle2
 """
 UIKIT_CLASSES = """
@@ -64,6 +64,15 @@ def main():
     for name, symbols, classes in (
         ("Foundation", FOUNDATION, FOUNDATION_CLASSES),
         ("UIKit", UIKIT, UIKIT_CLASSES),
+        ("WebKit", "", "WKWebView WKWebViewConfiguration"),
+        ("PhotosUI", "", "PHPickerConfiguration PHPickerFilter PHPickerViewController"),
+        ("SafariServices", "", "SFSafariViewController"),
+        ("LocalAuthentication", "", "LAContext"),
+        ("ImageIO", "_CGImageSourceCreateWithData _CGImageSourceCreateThumbnailAtIndex "
+         "_kCGImageSourceCreateThumbnailFromImageAlways _kCGImageSourceCreateThumbnailWithTransform "
+         "_kCGImageSourceThumbnailMaxPixelSize", ""),
+        ("CoreFoundation", "_CFRelease", ""),
+        ("CoreGraphics", "_CGImageRelease", ""),
     ):
         framework = f"{name}.framework/{name}"
         write_stub(root, f"Frameworks/{framework}.tbd", f"/System/Library/Frameworks/{framework}", symbols, classes)
