@@ -46,7 +46,7 @@ frameworks=(-framework UIKit -framework Foundation -framework PhotosUI -framewor
 xcrun --sdk iphoneos clang -isysroot "$sdk" -arch arm64 -miphoneos-version-min=16.3 \
     "${options[@]}" -c "$project/App/main.m" -o "$work/main.o"
 xcrun --sdk iphoneos swiftc -swift-version 5 -O -parse-as-library -sdk "$sdk" -target arm64-apple-ios16.3 \
-    "$project/App/Launcher.swift" "$project/App/Atlas.swift" "$work/main.o" "${frameworks[@]}" -o "$app/FiveIndo"
+    "$project/App/Launcher.swift" "$project/App/Atlas.swift" "$project/App/Community.swift" "$work/main.o" "${frameworks[@]}" -o "$app/FiveIndo"
 /usr/libexec/PlistBuddy -c "Add :DTPlatformName string iphoneos" "$app/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :DTSDKName string iphoneos$(xcrun --sdk iphoneos --show-sdk-version)" "$app/Info.plist"
 

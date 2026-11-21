@@ -32,12 +32,12 @@ sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 target="$(uname -m)-apple-ios16.3-simulator"
 xcrun clang -target "$target" -isysroot "$sdk" -fobjc-arc -fblocks -Os -c "$project/App/main.m" -o "$work/main.o"
 xcrun swiftc -swift-version 5 -parse-as-library -sdk "$sdk" -target "$target" \
-    "$project/App/Launcher.swift" "$project/App/Atlas.swift" "$work/main.o" -framework UIKit -framework Foundation \
+    "$project/App/Launcher.swift" "$project/App/Atlas.swift" "$project/App/Community.swift" "$work/main.o" -framework UIKit -framework Foundation \
     -framework PhotosUI -framework SafariServices -framework LocalAuthentication -framework ImageIO -framework CoreGraphics -o "$app/FiveIndo"
 codesign -s - --force "$app"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
-for page in Beranda Maps Pengaturan Dukungan; do
+for page in Beranda Maps Pengaturan Dukungan Social Profil; do
     SIMCTL_CHILD_FIVEINDO_PREVIEW_PAGE="$page" xcrun simctl launch "$device" id.fiveindo.rp
     sleep 4
     xcrun simctl io "$device" screenshot "$destination/$page.png"

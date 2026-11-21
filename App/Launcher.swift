@@ -9,7 +9,7 @@ import AVFoundation
     @objc(initWithAction:) init(action: @escaping (NSDictionary) -> Void) {
         let state = LauncherModel(action: action)
         model = state
-        controller = UIHostingController(rootView: Launcher(model: state).preferredColorScheme(.dark))
+        controller = UIHostingController(rootView: Launcher(model: state))
         super.init()
     }
 
@@ -74,9 +74,11 @@ import AVFoundation
 }
 
 private enum Page: String, CaseIterable {
-    case home = "Beranda", shop = "Shop", gacha = "Gacha", maps = "Maps", rules = "Rules", guide = "Cara Main", help = "FAQ", settings = "Pengaturan"
+    case home = "Beranda", shop = "Shop", gacha = "Gacha", maps = "Maps", rules = "Rules", guide = "Cara Main", help = "FAQ", settings = "Pengaturan", social = "Social", player = "Profil"
     var icon: String {
         switch self {
+        case .social: return "bubble.left.and.bubble.right"
+        case .player: return "person.crop.circle"
         case .home: return "house"
         case .shop: return "bag"
         case .gacha: return "gift"
@@ -89,10 +91,25 @@ private enum Page: String, CaseIterable {
     }
 }
 
+private struct GlassPreference: EnvironmentKey { static let defaultValue = true }
+private extension EnvironmentValues {
+    var launcherGlass: Bool {
+        get { self[GlassPreference.self] }
+        set { self[GlassPreference.self] = newValue }
+    }
+}
+private struct PanelStyle<S: InsettableShape>: ViewModifier {
+    @Environment(\.launcherGlass) var enabled
+    let shape: S
+    @ViewBuilder func body(content: Content) -> some View {
+        if !enabled { content.background(.background,in:shape) }
+        else if #available(iOS 26.0, *) { content.glassEffect(.regular,in:shape) }
+        else { content.background(.regularMaterial,in:shape) }
+    }
+}
 private extension View {
     @ViewBuilder func materialPanel<S: InsettableShape>(_ shape: S) -> some View {
-        if #available(iOS 26.0, *) { self.glassEffect(.regular, in: shape) }
-        else { self.background(.regularMaterial, in: shape) }
+        modifier(PanelStyle(shape:shape))
     }
     @ViewBuilder func actionStyle(prominent: Bool = false) -> some View {
         if #available(iOS 26.0, *) {
@@ -120,6 +137,14 @@ private struct Launcher: View {
     @ObservedObject var model: LauncherModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scene
+    @AppStorage("notify.news") private var notifyNews = true
+    @AppStorage("notify.events") private var notifyEvents = true
+    @AppStorage("notify.maintenance") private var notifyMaintenance = true
+    @AppStorage("notify.whitelist") private var notifyWhitelist = true
+    @AppStorage("launcher.theme") private var theme = "Gelap"
+    @AppStorage("launcher.haptics") private var haptics = true
+    @AppStorage("launcher.glass") private var glass = true
+    @AppStorage("launcher.dim") private var dim = 0.64
     @State private var page: Page = .home
     @State private var history: [Page] = []
     @State private var intro = true
@@ -150,6 +175,7 @@ private struct Launcher: View {
                             case .shop: shop
                             case .gacha: gacha
                             case .settings: settings
+                            case .social,.player: CommunityPane(profile: page == .player, model:model)
                             case .rules,.guide,.help: reading
                             }
                         }
@@ -162,6 +188,8 @@ private struct Launcher: View {
             }
             if intro { Opening(reduced: reduceMotion) }
         }
+        .preferredColorScheme(theme == "Sistem" ? nil : (theme == "Terang" ? .light : .dark))
+        .environment(\.launcherGlass, glass)
         .tint(signal)
         .overlay(alignment: .topTrailing) {
             if toast || !model.notice.isEmpty {
@@ -209,21 +237,17 @@ private struct Launcher: View {
     private var backdrop: some View {
         GeometryReader { geo in
             ZStack {
-                Color(white: 0.065)
-                if page == .home {
-                    Image(uiImage: Artwork.vinewood).resizable().scaledToFill()
-                        .frame(width:geo.size.width,height:geo.size.height).clipped()
-                    LinearGradient(colors:[.black.opacity(0.86),.black.opacity(0.34),.black.opacity(0.02)],startPoint:.leading,endPoint:.trailing)
-                    LinearGradient(colors:[.clear,.black.opacity(0.54)],startPoint:.center,endPoint:.bottom)
-                } else {
-                    LinearGradient(colors:[Color(red:0.19,green:0.13,blue:0.15),Color(white:0.07),Color(white:0.045)],startPoint:.topLeading,endPoint:.bottomTrailing)
-                }
-            }
+                Image(uiImage: Artwork.vinewood).resizable().scaledToFill()
+                if !reduceMotion { CityBackdrop(active: scene == .active && !intro) }
+                Rectangle().fill(.background).opacity(dim)
+                LinearGradient(colors:[Color.black.opacity(0.16),.clear],startPoint:.leading,endPoint:.trailing)
+            }.frame(width:geo.size.width,height:geo.size.height).clipped()
         }.ignoresSafeArea()
     }
     private func open(_ next: Page, remember: Bool = true) {
         guard next != page else { return }
         if remember { history.append(page) }
+        if haptics { UISelectionFeedbackGenerator().selectionChanged() }
         model.play(remember ? "confirm" : "back")
         withAnimation(motion) { page = next }
     }
@@ -238,14 +262,14 @@ private struct Launcher: View {
     private var sidebar: some View {
         ViewThatFits(in: .vertical) {
             VStack(spacing:2) {
-                ForEach([Page.home,.shop,.gacha,.maps], id: \.self) { railIcon($0) }
+                ForEach([Page.home,.social,.shop,.gacha,.maps], id: \.self) { railIcon($0) }
                 Divider().frame(width:24)
                 more
                 railIcon(.settings)
             }
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing:2) {
-                    ForEach([Page.home,.shop,.gacha,.maps], id: \.self) { railIcon($0) }
+                    ForEach([Page.home,.social,.shop,.gacha,.maps], id: \.self) { railIcon($0) }
                     more
                     railIcon(.settings)
                 }
@@ -275,7 +299,7 @@ private struct Launcher: View {
                 Text("5IVEINDO").font(.subheadline.weight(.bold)).tracking(1.6)
             } else { Text(page.rawValue).font(.title2.weight(.semibold)) }
             Spacer()
-            Button { open(.settings) } label: {
+            Button { open(.player) } label: {
                 if let image = model.avatar { Image(uiImage:image).resizable().scaledToFill().frame(width:32,height:32).clipShape(Circle()) }
                 else { Image(systemName:"person.crop.circle").font(.title3).frame(width:32,height:32) }
             }.actionStyle().accessibilityLabel("Profil")
@@ -395,7 +419,9 @@ private struct Launcher: View {
     }
     private var profile: some View {
         VStack(alignment:.leading,spacing:10) {
-            heading("Profil di perangkat")
+            heading("Akun & profil")
+            Button("Buka profil Social") { open(.player) }
+            Text("Profil launcher di perangkat").font(.caption)
             Button { model.send("avatar") } label: { Label("Pilih foto dari Galeri",systemImage:"photo") }.actionStyle()
             TextField("Username",text:$model.username).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
             TextField("Nama tampilan",text:$model.displayName).textFieldStyle(.roundedBorder)
@@ -405,11 +431,29 @@ private struct Launcher: View {
     }
     private var preferences: some View {
         VStack(alignment:.leading,spacing:12) {
-            heading("Preferensi")
+            heading("Notifikasi")
+            DisclosureGroup("Kategori notifikasi") {
+                Toggle("Pengumuman server",isOn:$notifyNews)
+                Toggle("Maintenance & restart",isOn:$notifyMaintenance)
+                Toggle("Event & giveaway",isOn:$notifyEvents)
+                Toggle("Status whitelist",isOn:$notifyWhitelist)
+                Text("Preferensi tersimpan di perangkat. Pengiriman push belum diaktifkan.").font(.caption)
+            }
+            Divider()
+            heading("Tampilan & personalisasi")
+            Picker("Tema", selection:$theme) { ForEach(["Gelap","Terang","Sistem"],id:\.self) { Text($0) } }.pickerStyle(.segmented)
+            Toggle("Liquid Glass pada panel",isOn:$glass)
+            Text("Redupkan latar").font(.caption)
+            Slider(value:$dim,in:0.25...0.92)
+            Toggle("Respons haptik",isOn:$haptics)
             Toggle("Bunyi antarmuka",isOn:Binding(get:{model.sound},set:{model.apply(["sound":$0]);model.send("sound",["enabled":$0])}))
             Divider()
+            heading("Privasi & keamanan")
             Toggle("Kunci aplikasi",isOn:Binding(get:{model.locked},set:{model.pendingLock = true;model.send("lock",["enabled":$0])})).disabled(model.pendingLock)
             Divider()
+            heading("Tentang 5IVEINDO")
+            Text("Versi " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—") + " · Build " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")).font(.caption)
+            Button("Bantuan dan dukungan") { open(.help) }
             Button("Atur manifest paket RP") { model.send("manifest") }.actionStyle().disabled(model.loading)
         }.padding(16).frame(maxWidth:.infinity,alignment:.leading).materialPanel(panel)
     }
