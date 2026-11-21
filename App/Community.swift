@@ -55,6 +55,7 @@ struct CommunityPane: View {
                     Text(url == nil ? "Alamat layanan Social belum diatur untuk build ini." : "Layanan Social belum dapat dijangkau.").foregroundStyle(.secondary)
                     if url != nil { Button("Coba lagi") { attempt += 1; failed = false } }
                 }.padding(20).frame(maxWidth:.infinity,alignment:.leading)
+                 .background(.regularMaterial,in:RoundedRectangle(cornerRadius:18))
             }
         }
     }
