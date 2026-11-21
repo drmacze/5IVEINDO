@@ -1,14 +1,9 @@
-#ifdef FIVEINDO_CROSS_BUILD
-#import "iOSInterfaces.h"
-#else
 #import <UIKit/UIKit.h>
-#import <WebKit/WebKit.h>
 #import <PhotosUI/PhotosUI.h>
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <SafariServices/SafariServices.h>
 #import <ImageIO/ImageIO.h>
 #import <CommonCrypto/CommonDigest.h>
-#endif
 
 static NSString *const ServerAddress = @"id-jkt01.altare.global:25982";
 static NSString *const ManifestKey = @"rpManifestURL";
@@ -92,19 +87,14 @@ static NSString *const InstallKey = @"launcherInstallID";
 static NSString *const WhitelistReceiptKey = @"launcherWhitelistReceipt";
 static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
 
-@interface ScriptRelay : NSObject <WKScriptMessageHandler>
-@property (nonatomic, weak) id<WKScriptMessageHandler> target;
+@interface LauncherUI : NSObject
+- (instancetype)initWithAction:(void (^)(NSDictionary *))action;
+- (void)applyState:(NSDictionary *)state;
+@property (nonatomic, readonly) UIViewController *controller;
 @end
 
-@implementation ScriptRelay
-- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-    [self.target userContentController:controller didReceiveScriptMessage:message];
-}
-@end
-
-@interface HomeController : UIViewController <WKScriptMessageHandler, WKNavigationDelegate, PHPickerViewControllerDelegate>
-@property (nonatomic, strong) WKWebView *web;
-@property (nonatomic, strong) NSURL *entryURL;
+@interface HomeController : UIViewController <PHPickerViewControllerDelegate>
+@property (nonatomic, strong) LauncherUI *launcher;
 @property (nonatomic, strong) UIView *lockScreen;
 @property (nonatomic, strong) UIButton *unlockButton;
 @property (nonatomic, strong) UILabel *lockHint;
@@ -114,6 +104,7 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
 @property (nonatomic) BOOL loadingPackage;
 @property (nonatomic) BOOL trackingWhitelist;
 - (void)lockIfEnabled;
+- (void)handleAction:(NSDictionary *)body;
 @end
 
 @implementation HomeController
@@ -131,31 +122,20 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
     self.view.tintColor = [UIColor colorWithRed:1 green:0.45 blue:0.5 alpha:1];
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
 
-    ScriptRelay *relay = [ScriptRelay new];
-    relay.target = self;
-    WKWebViewConfiguration *config = [WKWebViewConfiguration new];
-    config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
-    [config.userContentController addScriptMessageHandler:relay name:@"fiveindo"];
-    self.web = [[WKWebView alloc] initWithFrame:(CGRect){0} configuration:config];
-    self.web.navigationDelegate = self;
-    self.web.opaque = NO;
-    self.web.backgroundColor = self.view.backgroundColor;
-    self.web.scrollView.bounces = NO;
-    self.web.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
-    self.web.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:self.web];
-    [NSLayoutConstraint activateConstraints:@[
-        [self.web.topAnchor constraintEqualToAnchor:self.view.topAnchor],
-        [self.web.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [self.web.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.web.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor]
-    ]];
-
+    __weak HomeController *owner = self;
+    self.launcher = [[LauncherUI alloc] initWithAction:^(NSDictionary *body) {
+        [owner handleAction:body];
+    }];
+    UIViewController *host = self.launcher.controller;
+    [self addChildViewController:host];
+    host.view.frame = self.view.bounds;
+    host.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.view addSubview:host.view];
+    [host didMoveToParentViewController:self];
     [self installLockScreen];
     [self lockIfEnabled];
-    NSBundle *bundle = NSBundle.mainBundle;
-    self.entryURL = [bundle URLForResource:@"index" withExtension:@"html" subdirectory:@"Interface"];
-    if (self.entryURL) [self.web loadFileURL:self.entryURL allowingReadAccessToURL:bundle.resourceURL];
+    [self syncProfile];
+    if (!self.locked && [NSUserDefaults.standardUserDefaults stringForKey:InstallKey].length) [self recordWhitelist];
 }
 
 - (void)installLockScreen {
@@ -179,7 +159,9 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
     self.lockHint.textAlignment = NSTextAlignmentCenter;
     self.lockHint.numberOfLines = 0;
 
-    UIButtonConfiguration *style = [UIButtonConfiguration filledButtonConfiguration];
+    UIButtonConfiguration *style;
+    if (@available(iOS 26.0, *)) style = [UIButtonConfiguration prominentGlassButtonConfiguration];
+    else style = [UIButtonConfiguration filledButtonConfiguration];
     style.title = @"Buka 5IVEINDO";
     style.baseBackgroundColor = [UIColor colorWithRed:0.72 green:0.12 blue:0.2 alpha:1];
     style.baseForegroundColor = UIColor.whiteColor;
@@ -209,7 +191,7 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
     self.authentication = nil;
     self.unlockButton.enabled = YES;
     self.locked = YES;
-    self.web.hidden = YES;
+    self.launcher.controller.view.hidden = YES;
     self.lockScreen.hidden = NO;
     if (self.presentedViewController) [self dismissViewControllerAnimated:NO completion:nil];
 }
@@ -245,35 +227,17 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
         self.lockHint.text = @"Gunakan autentikasi perangkat untuk melanjutkan.";
         self.locked = NO;
         self.lockScreen.hidden = YES;
-        self.web.hidden = NO;
+        self.launcher.controller.view.hidden = NO;
         [self syncProfile];
     }];
 }
 
-- (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
-    decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
-    NSURL *destination = action.request.URL;
-    BOOL localEntry = [destination.scheme isEqualToString:@"file"] &&
-        [destination.path isEqualToString:self.entryURL.path];
-    decisionHandler(localEntry ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
-}
-
-- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    if (self.entryURL) {
-        [webView loadFileURL:self.entryURL allowingReadAccessToURL:NSBundle.mainBundle.resourceURL];
-    }
-}
-
-- (void)sendToPage:(NSDictionary *)state {
-    NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:NULL];
-    if (!data) return;
-    NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-    NSString *script = [NSString stringWithFormat:@"window.fiveIndo?.applyNative(%@)", json];
-    [self.web evaluateJavaScript:script completionHandler:nil];
+- (void)updateLauncher:(NSDictionary *)state {
+    [self.launcher applyState:state];
 }
 
 - (void)notice:(NSString *)message {
-    [self sendToPage:@{@"notice":message}];
+    [self updateLauncher:@{@"notice":message}];
 }
 
 - (void)syncProfile {
@@ -282,7 +246,7 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
     NSDictionary *profile = [defaults dictionaryForKey:ProfileKey];
     NSData *avatar = [defaults dataForKey:AvatarKey];
     NSString *image = avatar ? [@"data:image/jpeg;base64," stringByAppendingString:[avatar base64EncodedStringWithOptions:0]] : @"";
-    [self sendToPage:@{@"profile":@{
+    [self updateLauncher:@{@"profile":@{
         @"username":profile[@"username"] ?: @"",
         @"displayName":profile[@"displayName"] ?: @"",
         @"avatar":image
@@ -405,7 +369,7 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
             if (code) {
                 [defaults setObject:code forKey:WhitelistReceiptKey];
                 [defaults setObject:endpoint.absoluteString forKey:WhitelistOriginKey];
-                if (!self.locked) [self sendToPage:@{@"donationCodeReady":@YES}];
+                if (!self.locked) [self updateLauncher:@{@"donationCodeReady":@YES}];
             }
         });
     }] resume];
@@ -427,16 +391,11 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
     [self presentViewController:browser animated:YES completion:nil];
 }
 
-- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-    if (!message.frameInfo.isMainFrame || self.locked || ![message.name isEqualToString:@"fiveindo"] ||
-        ![message.body isKindOfClass:[NSDictionary class]]) return;
-    NSDictionary *body = message.body;
+- (void)handleAction:(NSDictionary *)body {
+    if (self.locked) return;
     id action = body[@"action"];
     if (![action isKindOfClass:[NSString class]]) return;
-    if ([action isEqualToString:@"ready"]) {
-        [self syncProfile];
-        if ([NSUserDefaults.standardUserDefaults stringForKey:InstallKey].length) [self recordWhitelist];
-    } else if ([action isEqualToString:@"whitelist"]) {
+    if ([action isEqualToString:@"whitelist"]) {
         [self recordWhitelist];
     } else if ([action isEqualToString:@"sound"] && [body[@"enabled"] isKindOfClass:[NSNumber class]]) {
         [NSUserDefaults.standardUserDefaults setBool:![body[@"enabled"] boolValue] forKey:SoundDisabledKey];
@@ -456,7 +415,7 @@ static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
 
 - (void)setLoading:(BOOL)loading {
     self.loadingPackage = loading;
-    [self sendToPage:@{@"loading":@(loading)}];
+    [self updateLauncher:@{@"loading":@(loading)}];
 }
 
 - (void)copyServer {

@@ -1,6 +1,6 @@
 # 5IVEINDO
 
-Aplikasi pendamping iPhone untuk komunitas GTA V IOS Indonesia. Versi 0.4.0 memakai orientasi landscape dan berjalan di iOS 16.3 atau lebih baru. Aplikasi menyalin alamat server komunitas, memeriksa manifest paket RP, meminta konfirmasi sebelum mengunduh, serta menyediakan ZIP yang sudah diperiksa ukuran dan SHA-256 di aplikasi File.
+Aplikasi pendamping iPhone untuk komunitas GTA V IOS Indonesia. Versi 0.5.0 memakai orientasi landscape dan berjalan di iOS 16.3 atau lebih baru. Aplikasi menyalin alamat server komunitas, memeriksa manifest paket RP, meminta konfirmasi sebelum mengunduh, serta menyediakan ZIP yang sudah diperiksa ukuran dan SHA-256 di aplikasi File.
 
 ## Pasang IPA
 
@@ -13,7 +13,7 @@ Aplikasi ini memakai alamat yang terlihat di pengaturan server komunitas GTA, ya
 - **Whitelist** menampilkan ucapan terima kasih dan pilihan dukungan Bagibagi. Konfirmasi akses dilakukan oleh admin komunitas.
 - **Shop** berisi pratinjau 59 kendaraan dan senjata dari DLC GTA Online. Harga masih `(-)`. Kategori Limited dan Special adalah pengelompokan pratinjau 5IVEINDO.
 - **Gacha** menampilkan pratinjau peti hadiah.
-- **Maps** menyediakan skema offline dengan zoom, geser, dan muat gambar peta dari perangkat. **Cara Main** menyediakan langkah persiapan sesi 5IVEINDO.
+- **Maps** membuka atlas GTA V bawaan, dengan pinch, ketuk ganda, geser, dan pilihan peta pribadi. **Cara Main** menyediakan langkah persiapan sesi 5IVEINDO.
 - **Settings** menyimpan username, nama tampilan, dan avatar secara lokal. Kunci aplikasi opsional menggunakan autentikasi perangkat.
 
 ## Hubungkan paket komunitas
@@ -27,7 +27,7 @@ Aplikasi ini memakai alamat yang terlihat di pengaturan server komunitas GTA, ya
 
 Simpan isi folder ini di root repository GitHub, termasuk `.github/workflows/build-ipa.yml`. Workflow memakai runner macOS standar dan iPhoneOS SDK. Dari iPhone, buka repository di Safari, masuk ke **Actions → Build iPhone IPA → Run workflow**, lalu unduh artefak **5IVEINDO-unsigned** dari halaman run. Ekstrak ZIP artefak untuk mengambil IPA. Untuk repository publik, runner standar gratis. Repository privat memakai kuota akun.
 
-Build lokal melalui Apple SDK menjalankan `bash scripts/build-ipa.sh` pada macOS. Build silang Linux memakai `ZIG_BIN=/path/to/zig bash scripts/build-ipa.sh` dengan Zig 0.15.2. Build silang memakai sistem iOS yang sudah ada di perangkat saat runtime. Pemeriksa paket memastikan format ZIP, metadata dan executable Mach-O arm64 untuk perangkat iOS.
+Antarmuka SwiftUI memakai Liquid Glass Apple pada iOS 26+, dengan material sistem pada iOS lebih lama. Build lokal melalui Apple SDK menjalankan `bash scripts/build-ipa.sh` pada macOS dengan Xcode 26 atau lebih baru. Pemeriksa paket memastikan format ZIP, metadata dan executable Mach-O arm64 untuk perangkat iOS.
 
 ## Dashboard
 

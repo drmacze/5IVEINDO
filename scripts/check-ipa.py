@@ -24,8 +24,13 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         image = archive.read(prefix + icon + ".png")
         assert image[:8] == b"\x89PNG\r\n\x1a\n"
         assert struct.unpack_from(">II", image, 16) == (size, size)
-    for resource in ("index.html", "style.css", "app.js", "catalog.js", "map.js", "Audio/intro.m4a", "Audio/focus.m4a", "Audio/confirm.m4a", "Audio/back.m4a"):
-        assert archive.getinfo(prefix + "Interface/" + resource).file_size > 0
+    for resource in ("Vinewood.jpg", "SanAndreas.jpg", "Map-Credits.txt", "Launcher.json",
+                     "Audio/intro.m4a", "Audio/focus.m4a", "Audio/confirm.m4a", "Audio/back.m4a"):
+        assert archive.getinfo(prefix + resource).file_size > 0
+    import json
+    content = json.loads(archive.read(prefix + "Launcher.json"))
+    assert len(content["shop"]) == 59 and len(content["guide"]) == 4
+    assert archive.getinfo(prefix + "SanAndreas.jpg").file_size > 500_000
     assert "NSFaceIDUsageDescription" in info
     entry = archive.getinfo(prefix + info["CFBundleExecutable"])
     assert entry.external_attr >> 16 & 0o111, "Missing executable bit"
@@ -41,15 +46,15 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         assert size >= 8 and position + size <= 32 + commands_size, "Invalid Mach-O command"
         if command == 0x32:
             build_platforms.append(struct.unpack_from("<II", executable, position + 8))
-        if command == 0xC:
+        if command in (0xC, 0x80000018):
             name_offset = struct.unpack_from("<I", executable, position + 8)[0]
             dependencies.add(executable[position + name_offset:position + size].split(b"\x00")[0])
         position += size
     assert position == 32 + commands_size
     assert build_platforms == [(2, (16 << 16) | (3 << 8))], "Expected physical iOS devices, minimum 16.3"
-    for framework in (b"UIKit", b"Foundation", b"WebKit", b"PhotosUI", b"LocalAuthentication"):
+    for framework in (b"UIKit", b"Foundation", b"SwiftUI", b"PhotosUI", b"LocalAuthentication"):
         assert b"/System/Library/Frameworks/" + framework + b".framework/" + framework in dependencies
-    assert all(dep.startswith((b"/System/Library/", b"/usr/lib/")) for dep in dependencies)
+    assert all(dep.startswith((b"/System/Library/", b"/usr/lib/", b"@rpath/libswift")) for dep in dependencies)
     assert all("embedded.mobileprovision" not in name for name in archive.namelist())
     assert all(name.startswith(prefix) or name == "Payload/" for name in archive.namelist())
     print("IPA verified | iPhoneOS arm64 | iOS 16.3+ | landscape and brand assets verified | requires iOS signing")

@@ -24,3 +24,11 @@ jobs:
           path: build/5IVEINDO-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+      - name: Preview on iPhone simulator
+        run: bash scripts/preview-ios.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: 5IVEINDO-iPhone-preview
+          path: build/previews/*.png
+          if-no-files-found: error
+          retention-days: 7

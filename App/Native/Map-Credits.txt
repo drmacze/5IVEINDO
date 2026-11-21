@@ -1,0 +1,12 @@
+Grand Theft Auto V map and world artwork: Rockstar Games.
+Community atlas rendered by Zslash (Martin Floden), distributed in Flamm64/GTA-V-World-Map.
+Source revision: 2f2f85a680e650fd4e141abfdda1e8df7158eb13
+https://github.com/Flamm64/GTA-V-World-Map
+5IVEINDO stitches, crops, resamples and adjusts contrast of the atlas and uses a colour-graded version of the repository's Vinewood backdrop. This is an unofficial community application.
+
+Upstream License.txt:
+GTA V World Map created by Zslash aKa Martin Floden - http://www.lifeinsanandreas.com
+All maps rendered in 20K res using https://github.com/bramus/photoshop-google-maps-tile-cutter/
+
+Please don't re-publish as is. However you can share, modify and use this any way you want!
+Give credits if you feel like it :P Altho not required to!
