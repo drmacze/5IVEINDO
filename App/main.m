@@ -87,6 +87,10 @@ static NSString *FileHash(NSURL *url) {
 static NSString *const LockKey = @"launcherAppLock";
 static NSString *const ProfileKey = @"launcherProfile";
 static NSString *const AvatarKey = @"launcherAvatar";
+static NSString *const SoundDisabledKey = @"launcherSoundDisabled";
+static NSString *const InstallKey = @"launcherInstallID";
+static NSString *const WhitelistReceiptKey = @"launcherWhitelistReceipt";
+static NSString *const WhitelistOriginKey = @"launcherWhitelistOrigin";
 
 @interface ScriptRelay : NSObject <WKScriptMessageHandler>
 @property (nonatomic, weak) id<WKScriptMessageHandler> target;
@@ -108,6 +112,7 @@ static NSString *const AvatarKey = @"launcherAvatar";
 @property (nonatomic, strong) NSURL *readyPackage;
 @property (nonatomic) BOOL locked;
 @property (nonatomic) BOOL loadingPackage;
+@property (nonatomic) BOOL trackingWhitelist;
 - (void)lockIfEnabled;
 @end
 
@@ -129,6 +134,7 @@ static NSString *const AvatarKey = @"launcherAvatar";
     ScriptRelay *relay = [ScriptRelay new];
     relay.target = self;
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
+    config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
     [config.userContentController addScriptMessageHandler:relay name:@"fiveindo"];
     self.web = [[WKWebView alloc] initWithFrame:(CGRect){0} configuration:config];
     self.web.navigationDelegate = self;
@@ -280,7 +286,8 @@ static NSString *const AvatarKey = @"launcherAvatar";
         @"username":profile[@"username"] ?: @"",
         @"displayName":profile[@"displayName"] ?: @"",
         @"avatar":image
-    }, @"lock":@([defaults boolForKey:LockKey]), @"loading":@(self.loadingPackage)}];
+    }, @"lock":@([defaults boolForKey:LockKey]), @"loading":@(self.loadingPackage),
+        @"sound":@(![defaults boolForKey:SoundDisabledKey]), @"donationCodeReady":@([self donationCode] != nil)}];
 }
 
 - (void)saveProfile:(NSDictionary *)body {
@@ -353,14 +360,69 @@ static NSString *const AvatarKey = @"launcherAvatar";
     }];
 }
 
+- (NSURL *)statsEndpoint {
+    NSURL *base = HTTPSURL([NSBundle.mainBundle objectForInfoDictionaryKey:@"FiveIndoStatsURL"]);
+    if (!base || base.query.length || base.fragment.length) return nil;
+    return [[base URLByAppendingPathComponent:@"api" isDirectory:YES] URLByAppendingPathComponent:@"whitelist" isDirectory:NO];
+}
+
+- (NSString *)donationCode {
+    NSURL *endpoint = [self statsEndpoint];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    if (![endpoint.absoluteString isEqualToString:[defaults stringForKey:WhitelistOriginKey]]) return nil;
+    return [defaults stringForKey:WhitelistReceiptKey];
+}
+
+- (void)recordWhitelist {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSString *install = [defaults stringForKey:InstallKey];
+    if (!install.length) {
+        install = [NSUUID UUID].UUIDString.lowercaseString;
+        [defaults setObject:install forKey:InstallKey];
+    }
+    NSURL *endpoint = [self statsEndpoint];
+    if (!endpoint || self.trackingWhitelist || [self donationCode]) return;
+
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:endpoint
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:8];
+    request.HTTPMethod = @"POST";
+    [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+    request.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{@"installId":install} options:0 error:NULL];
+    self.trackingWhitelist = YES;
+    [[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSHTTPURLResponse *http = (NSHTTPURLResponse *)response;
+        NSString *code = nil;
+        if (!error && [http isKindOfClass:[NSHTTPURLResponse class]] && http.statusCode == 200 &&
+            [http.URL.absoluteString isEqualToString:endpoint.absoluteString] && data.length && data.length < 8192) {
+            id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+            if ([json isKindOfClass:[NSDictionary class]]) {
+                id received = ((NSDictionary *)json)[@"code"];
+                if ([received isKindOfClass:[NSString class]] && Matches(received, @"\\A5I-[A-F0-9]{24}\\z")) code = received;
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.trackingWhitelist = NO;
+            if (code) {
+                [defaults setObject:code forKey:WhitelistReceiptKey];
+                [defaults setObject:endpoint.absoluteString forKey:WhitelistOriginKey];
+                if (!self.locked) [self sendToPage:@{@"donationCodeReady":@YES}];
+            }
+        });
+    }] resume];
+}
+
 - (void)openResource:(NSString *)resource {
+    if (self.presentedViewController) return;
     NSString *address = @{
-        @"map":@"https://thegtamap.com/map",
         @"rules":@"https://imeroleplay.com/#rules",
-        @"guide":@"https://imeroleplay.com/#cara-main"
+        @"donate":@"https://bagibagi.co/gtavcommunity"
     }[resource];
     NSURL *url = HTTPSURL(address);
     if (!url) return;
+    if ([resource isEqualToString:@"donate"]) {
+        NSString *code = [self donationCode];
+        if (code.length) [UIPasteboard generalPasteboard].string = code;
+    }
     SFSafariViewController *browser = [[SFSafariViewController alloc] initWithURL:url];
     [self presentViewController:browser animated:YES completion:nil];
 }
@@ -373,6 +435,11 @@ static NSString *const AvatarKey = @"launcherAvatar";
     if (![action isKindOfClass:[NSString class]]) return;
     if ([action isEqualToString:@"ready"]) {
         [self syncProfile];
+        if ([NSUserDefaults.standardUserDefaults stringForKey:InstallKey].length) [self recordWhitelist];
+    } else if ([action isEqualToString:@"whitelist"]) {
+        [self recordWhitelist];
+    } else if ([action isEqualToString:@"sound"] && [body[@"enabled"] isKindOfClass:[NSNumber class]]) {
+        [NSUserDefaults.standardUserDefaults setBool:![body[@"enabled"] boolValue] forKey:SoundDisabledKey];
     } else if ([action isEqualToString:@"profile"]) {
         [self saveProfile:body];
     } else if ([action isEqualToString:@"lock"] && [body[@"enabled"] isKindOfClass:[NSNumber class]]) {

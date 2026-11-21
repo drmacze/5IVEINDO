@@ -103,6 +103,8 @@ __attribute__((objc_root_class))
 @property (readonly) NSString *user;
 @property (readonly) NSString *password;
 @property (readonly) NSString *path;
+@property (readonly) NSString *query;
+@property (readonly) NSString *fragment;
 @property (readonly) NSString *absoluteString;
 - (NSURL *)URLByAppendingPathComponent:(NSString *)component isDirectory:(BOOL)isDirectory;
 @end
@@ -110,6 +112,12 @@ __attribute__((objc_root_class))
 @interface NSURLRequest : NSObject
 @property (readonly) NSURL *URL;
 + (instancetype)requestWithURL:(NSURL *)url cachePolicy:(NSURLRequestCachePolicy)cachePolicy timeoutInterval:(NSTimeInterval)seconds;
+@end
+
+@interface NSMutableURLRequest : NSURLRequest
+@property (copy) NSString *HTTPMethod;
+@property (copy) NSData *HTTPBody;
+- (void)setValue:(NSString *)value forHTTPHeaderField:(NSString *)field;
 @end
 
 @interface NSURLResponse : NSObject
@@ -440,7 +448,10 @@ extern int UIApplicationMain(int argc, char *argv[], NSString *principal, NSStri
 @interface WKUserContentController : NSObject
 - (void)addScriptMessageHandler:(id<WKScriptMessageHandler>)handler name:(NSString *)name;
 @end
+typedef NSUInteger WKAudiovisualMediaTypes;
+enum { WKAudiovisualMediaTypeNone = 0 };
 @interface WKWebViewConfiguration : NSObject
+@property WKAudiovisualMediaTypes mediaTypesRequiringUserActionForPlayback;
 @property WKUserContentController *userContentController;
 @end
 typedef NSInteger WKNavigationActionPolicy;
@@ -457,7 +468,13 @@ enum { WKNavigationActionPolicyCancel = 0, WKNavigationActionPolicyAllow = 1 };
 - (void)evaluateJavaScript:(NSString *)script completionHandler:(void (^)(id, NSError *))completion;
 @end
 
+@interface NSUUID : NSObject
++ (instancetype)UUID;
+@property (readonly) NSString *UUIDString;
+@end
+
 @interface NSBundle : NSObject
+- (id)objectForInfoDictionaryKey:(NSString *)key;
 @property (class, readonly) NSBundle *mainBundle;
 @property (readonly) NSURL *resourceURL;
 - (NSURL *)URLForResource:(NSString *)name withExtension:(NSString *)extension subdirectory:(NSString *)subpath;

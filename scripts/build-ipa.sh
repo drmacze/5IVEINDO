@@ -11,6 +11,20 @@ app="$work/Payload/5IVEINDO.app"
 mkdir -p "$app"
 cp "$project/App/Info.plist" "$project/App/BrandLandscape.jpg" "$project/App/"AppIcon*.png "$app/"
 cp -R "$project/App/Interface" "$app/Interface"
+python3 - "$app/Info.plist" "${FIVEINDO_STATS_URL:-}" <<'PYBUILD'
+import plistlib, sys
+from urllib.parse import urlsplit
+path, base = sys.argv[1:]
+if base:
+    url = urlsplit(base)
+    if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment:
+        raise SystemExit("FIVEINDO_STATS_URL must be an HTTPS site base URL")
+    with open(path, "rb") as src:
+        pl = plistlib.load(src)
+    pl["FiveIndoStatsURL"] = base.rstrip("/")
+    with open(path, "wb") as dst:
+        plistlib.dump(pl, dst)
+PYBUILD
 printf '%s' 'APPL????' > "$app/PkgInfo"
 options=(-std=gnu17 -fobjc-arc -fblocks -Os -Wall -Wextra -Werror -Wno-unused-parameter)
 source_file="$project/App/main.m"

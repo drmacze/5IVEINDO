@@ -24,7 +24,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         image = archive.read(prefix + icon + ".png")
         assert image[:8] == b"\x89PNG\r\n\x1a\n"
         assert struct.unpack_from(">II", image, 16) == (size, size)
-    for resource in ("index.html", "style.css", "app.js", "catalog.js"):
+    for resource in ("index.html", "style.css", "app.js", "catalog.js", "map.js", "Audio/intro.m4a", "Audio/focus.m4a", "Audio/confirm.m4a", "Audio/back.m4a"):
         assert archive.getinfo(prefix + "Interface/" + resource).file_size > 0
     assert "NSFaceIDUsageDescription" in info
     entry = archive.getinfo(prefix + info["CFBundleExecutable"])

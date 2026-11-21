@@ -28,12 +28,15 @@ const glyphs = {
 const pages = [
   ["home","Beranda","home"], ["shop","Shop","shop"], ["gacha","Gacha","box"],
   ["maps","Maps","map"], ["rules","Rules","shield"], ["guide","Cara Main","book"],
-  ["help","FAQ / Help","help"], ["settings","Settings","settings"], ["whitelist","Whitelist","shield"]
+  ["help","FAQ / Help","help"], ["settings","Settings","settings"]
 ];
 const filters = [["Semua","grid"],["Kendaraan","vehicle"],["Senjata","target"],["Limited","lock"],["Special","star"]];
 
 let category = "Semua";
 let active = "home";
+const historyPages = [];
+let soundEnabled = true;
+let lastFocus = 0;
 let noticeTimer;
 let previousProfile;
 const byId = id => document.getElementById(id);
@@ -56,14 +59,16 @@ function native(action, payload = {}) {
   else if (action !== "ready") notice("Fitur ini tersedia di aplikasi 5IVEINDO untuk iOS.");
 }
 
-function go(page) {
+function go(page, remember = true) {
   const target = pages.find(row => row[0] === page);
   if (!target || active === page) return;
+  if (remember) historyPages.push(active);
   byId(active).hidden = true;
   byId(page).hidden = false;
   active = page;
   byId("page-label").textContent = target[1];
   renderNavigationState();
+  byId("back-button").hidden = historyPages.length === 0;
   byId("pages").scrollTop = 0;
   byId("pages").focus({preventScroll:true});
 }
@@ -103,7 +108,42 @@ function renderCatalog() {
   });
 }
 
+const sounds = Object.fromEntries(["intro","focus","confirm","back"].map(name => {
+  const audio = new Audio(`Audio/${name}.m4a`);
+  audio.preload = name === "intro" ? "none" : "auto";
+  return [name,audio];
+}));
+
+function playSound(kind) {
+  if (!soundEnabled) return;
+  const audio = sounds[kind];
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+}
+
+function startWhitelist() {
+  const toast = byId("whitelist-toast");
+  if (!toast.hidden) return;
+  playSound("confirm");
+  native("whitelist");
+  toast.classList.remove("toast-exit");
+  toast.hidden = false;
+  setTimeout(() => {
+    toast.classList.add("toast-exit");
+    setTimeout(() => {
+      toast.hidden = true;
+      byId("support-dialog").showModal();
+    }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
+  }, 1040);
+}
+
 function applyNative(state) {
+  if (typeof state.donationCodeReady === "boolean") byId("donation-code").hidden = !state.donationCodeReady;
+  if (typeof state.sound === "boolean") {
+    soundEnabled = state.sound;
+    byId("app-sound").checked = soundEnabled;
+    if (!soundEnabled) Object.values(sounds).forEach(audio => audio.pause());
+  }
   if (typeof state.notice === "string") notice(state.notice);
   if (typeof state.loading === "boolean") {
     document.querySelectorAll('[data-native="prepare"],[data-native="manifest"]').forEach(button => {
@@ -140,9 +180,21 @@ byId("categories").innerHTML = filters.map(([label, glyph]) =>
   '<button class="category" type="button" data-filter="' + label + '">' + icon(glyph) + label + '</button>'
 ).join("");
 
+document.addEventListener("focusin", event => {
+  if (!event.target.matches(":focus-visible") || !event.target.matches("button, input, summary")) return;
+  const time = performance.now();
+  if (time - lastFocus < 135) return;
+  lastFocus = time;
+  playSound("focus");
+});
 document.addEventListener("click", event => {
-  const button = event.target.closest("button");
-  if (!button || button.disabled) return;
+  const button = event.target.closest("button, summary");
+  if (!button || button.disabled || button.id === "whitelist-button") return;
+  if (button.id === "back-button" || button.id === "support-later") {
+    playSound("back");
+    return;
+  }
+  playSound("confirm");
   if (button.dataset.go) go(button.dataset.go);
   if (button.dataset.native) native(button.dataset.native);
   if (button.dataset.filter) {
@@ -150,6 +202,22 @@ document.addEventListener("click", event => {
     renderCatalog();
   }
 });
+byId("whitelist-button").onclick = startWhitelist;
+byId("back-button").onclick = () => {
+  if (historyPages.length) go(historyPages.pop(), false);
+};
+byId("support-later").onclick = () => byId("support-dialog").close();
+byId("support-donate").onclick = () => {
+  byId("support-dialog").close();
+  native("donate");
+};
+byId("support-dialog").addEventListener("cancel", () => playSound("back"));
+byId("app-sound").onchange = event => {
+  soundEnabled = event.target.checked;
+  if (!soundEnabled) Object.values(sounds).forEach(audio => audio.pause());
+  else playSound("focus");
+  if (window.webkit?.messageHandlers?.fiveindo) native("sound", {enabled:soundEnabled});
+};
 
 byId("search").addEventListener("input", renderCatalog);
 byId("profile-form").addEventListener("submit", event => {
@@ -175,9 +243,12 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   intro.hidden = false;
   document.querySelector(".shell").inert = true;
   setTimeout(() => {
+    if (!intro.hidden) playSound("intro");
+  }, 250);
+  setTimeout(() => {
     intro.classList.add("dismiss");
     document.querySelector(".shell").inert = false;
-    setTimeout(() => { intro.hidden = true; }, 260);
-  }, 1470);
+    setTimeout(() => { intro.hidden = true; }, 550);
+  }, 4650);
 }
 native("ready");

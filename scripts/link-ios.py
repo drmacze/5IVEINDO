@@ -23,7 +23,7 @@ ___CFConstantStringClassReference _NSStringFromClass
 """
 FOUNDATION_CLASSES = """
 NSObject NSString NSMutableString NSArray NSDictionary NSCharacterSet
-NSNumber NSBundle NSData NSUserDefaults NSURL NSURLRequest NSHTTPURLResponse NSJSONSerialization NSURLSession
+NSNumber NSBundle NSData NSUserDefaults NSUUID NSURL NSURLRequest NSMutableURLRequest NSHTTPURLResponse NSJSONSerialization NSURLSession
 NSInputStream NSByteCountFormatter NSFileManager
 """
 UIKIT = """

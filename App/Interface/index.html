@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file:; script-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file:; style-src 'self' file:; script-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#101014">
   <title>5IVEINDO Roleplay</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="catalog.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="map.js"></script>
 </head>
 <body>
   <div id="intro" class="intro" hidden aria-hidden="true">
@@ -25,7 +26,7 @@
     <div class="workspace">
       <header class="topbar">
         <div class="top-title"><span class="brand-dash"></span><span id="page-label">Beranda</span></div>
-        <button class="avatar" id="profile-button" data-go="settings" aria-label="Buka profil" title="Profil"><span data-icon="user"></span><img alt="" hidden></button>
+        <div class="top-actions"><button class="icon-button" id="back-button" aria-label="Kembali" title="Kembali" hidden><span data-icon="arrow"></span></button><button class="avatar" id="profile-button" data-go="settings" aria-label="Buka profil" title="Profil"><span data-icon="user"></span><img alt="" hidden></button></div>
       </header>
       <main id="pages" tabindex="-1">
         <section id="home" class="page home">
@@ -34,25 +35,7 @@
           </div>
           <div class="home-bottom">
             <div class="home-copy"><p class="eyebrow">SERVER INDONESIA</p><h1>Mulai roleplay</h1></div>
-            <button class="button primary" data-go="whitelist"><span data-icon="shield"></span>Whitelist<span data-icon="arrow"></span></button>
-          </div>
-        </section>
-
-        <section id="whitelist" class="page" hidden>
-          <div class="page-head"><h1>Whitelist</h1><p>Siapkan profil, pelajari aturan, lalu verifikasi akses bersama admin komunitas.</p></div>
-          <div class="whitelist-grid">
-            <div class="panel steps">
-              <div><span class="step">01</span><div><h2>Lengkapi profil</h2><p>Simpan username dan nama tampilan di perangkat ini.</p></div><button class="text-button" data-go="settings">Profil <span data-icon="arrow"></span></button></div>
-              <div><span class="step">02</span><div><h2>Pahami aturan RP</h2><p>Baca peraturan dan istilah sebelum masuk kota.</p></div><button class="text-button" data-go="rules">Rules <span data-icon="arrow"></span></button></div>
-              <div><span class="step">03</span><div><h2>Verifikasi komunitas</h2><p>Ikuti instruksi admin melalui Discord resmi komunitas.</p></div><button class="text-button" data-go="guide">Panduan <span data-icon="arrow"></span></button></div>
-            </div>
-            <div class="panel access-card">
-              <span class="feature-icon" data-icon="shield"></span>
-              <h2>Akses server</h2><p>Untuk pemain yang sudah mendapat akses dari admin.</p>
-              <button class="button secondary" data-native="prepare"><span data-icon="play"></span>Siapkan sesi GTA</button>
-              <button class="text-button" data-native="copy"><span data-icon="copy"></span>Salin alamat server</button>
-              <p class="muted small">Status whitelist dikonfirmasi oleh admin komunitas.</p>
-            </div>
+            <button class="button primary" id="whitelist-button"><span data-icon="shield"></span>Whitelist<span data-icon="arrow"></span></button>
           </div>
         </section>
 
@@ -73,7 +56,11 @@
 
         <section id="maps" class="page" hidden>
           <div class="page-head"><h1>Maps</h1></div>
-          <div class="feature panel"><div class="feature-art map-art"><span data-icon="map"></span></div><div class="feature-copy"><h2>Los Santos &amp; Blaine County</h2><p>Jelajahi lokasi, layanan, dan penanda di peta interaktif GTA V.</p><button class="button primary" data-native="map"><span data-icon="map"></span>Buka peta interaktif<span data-icon="external"></span></button><p class="small muted">Peta komunitas oleh The GTA Map. Memerlukan internet.</p></div></div>
+          <div class="map-shell panel">
+            <div id="map-viewport" class="map-viewport"><canvas id="map-canvas" role="img" aria-label="Peta area RP"></canvas></div>
+            <div class="map-controls"><button class="icon-button" id="map-plus" aria-label="Perbesar peta">+</button><button class="icon-button" id="map-minus" aria-label="Perkecil peta">−</button><button class="button secondary" id="map-reset">Reset</button></div>
+            <div class="map-legend"><span id="map-caption">Skema area RP · posisi perkiraan</span><label class="button secondary">Muat gambar peta<input id="map-file" type="file" accept="image/*"></label></div>
+          </div>
         </section>
 
         <section id="rules" class="page" hidden>
@@ -97,13 +84,13 @@
             <div><span class="step">03</span><div><h2>Siapkan paket RP</h2><p>Jika admin menyediakan URL manifest, masukkan di Settings, lalu jalankan Siapkan sesi GTA.</p></div></div>
             <div><span class="step">04</span><div><h2>Masuk lewat launcher</h2><p>Salin alamat server. Di launcher, buka GTA Online → Server Komunitas dan tempel alamat tersebut.</p></div><button class="text-button" data-native="copy">Salin alamat</button></div>
           </div>
-          <button class="text-button source" data-native="guide"><span data-icon="external"></span>Referensi panduan iMe Roleplay</button>
+          <button class="button secondary source" data-native="prepare"><span data-icon="play"></span>Siapkan sesi GTA</button>
         </section>
 
         <section id="help" class="page" hidden>
           <div class="page-head"><h1>FAQ / Help</h1></div>
           <div class="faq-list">
-            <details class="panel"><summary>Bagaimana saya tahu sudah masuk whitelist?</summary><p>Cek konfirmasi dari admin komunitas. Halaman Whitelist menyediakan langkah persiapan dan tombol untuk menyiapkan sesi.</p></details>
+            <details class="panel"><summary>Bagaimana saya tahu sudah masuk whitelist?</summary><p>Cek konfirmasi dari admin komunitas. Buka Cara Main untuk menyiapkan sesi GTA.</p></details>
             <details class="panel"><summary>Server tidak muncul setelah saya membuka launcher.</summary><p>Salin ulang alamat dan cek menu Server Komunitas. Jika masih gagal, cek pengumuman atau hubungi moderator untuk memastikan akses dan status server.</p></details>
             <details class="panel"><summary>Di mana paket RP yang sudah diunduh?</summary><p>Buka File → Di iPhone Saya → 5IVEINDO → Paket RP. Saat admin memperbarui manifest, jalankan persiapan sesi lagi.</p></details>
             <details class="panel"><summary>Kapan item Shop dan Gacha bisa didapatkan?</summary><p>Keduanya masih pratinjau. Jadwal ketersediaan dan harga menunggu pengumuman dari admin.</p></details>
@@ -123,6 +110,7 @@
               <button type="submit" class="button primary">Simpan profil</button>
             </form>
             <div class="settings-side">
+              <article class="panel form-panel"><h2>Suara</h2><label class="switch-row"><span>Bunyi antarmuka</span><input type="checkbox" id="app-sound" role="switch" checked><span class="switch" aria-hidden="true"></span></label></article>
               <article class="panel form-panel"><h2>Keamanan</h2><p>Kunci aplikasi dengan Face ID, Touch ID, atau kode perangkat.</p><label class="switch-row"><span>Kunci aplikasi</span><input type="checkbox" id="app-lock" role="switch"><span class="switch" aria-hidden="true"></span></label></article>
               <article class="panel form-panel"><h2>Paket RP</h2><p>Atur URL manifest dari admin untuk mengaktifkan pemeriksaan unduhan.</p><button class="button secondary" data-native="manifest"><span data-icon="settings"></span>Atur manifest</button></article>
             </div>
@@ -130,7 +118,14 @@
         </section>
       </main>
       <div id="notice" class="notice" role="status" hidden></div>
+      <div id="whitelist-toast" class="welcome-toast" role="status" hidden><span data-icon="shield"></span><div><strong>Terima kasih sudah memilih 5IVEINDO!</strong><p>Ikuti konfirmasi akses dari admin komunitas.</p></div></div>
     </div>
   </div>
+  <dialog id="support-dialog" class="support-dialog">
+    <div class="dialog-body"><span class="dialog-icon" data-icon="people"></span><h2>Dukung project ini</h2><p>Donasi bersifat sukarela dan tidak memengaruhi akses whitelist.</p>
+      <p id="donation-code" class="small muted" hidden>Tempel kode yang disalin otomatis ke kolom pesan Bagibagi.</p>
+      <div class="dialog-actions"><button class="button secondary" id="support-later">Nanti</button><button class="button primary" id="support-donate">Donasi <span data-icon="external"></span></button></div>
+    </div>
+  </dialog>
 </body>
 </html>

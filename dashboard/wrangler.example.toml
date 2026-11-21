@@ -1,0 +1,9 @@
+name = "fiveindo-whitelist"
+main = "worker.mjs"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fiveindo-whitelist"
+database_id = "ISI-DATABASE-ID-DARI-CLOUDFLARE"
+migrations_dir = "migrations"
