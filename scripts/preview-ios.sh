@@ -37,9 +37,14 @@ xcrun swiftc -swift-version 5 -parse-as-library -sdk "$sdk" -target "$target" \
 codesign -s - --force "$app"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
-for page in Beranda Maps Pengaturan; do
+for page in Beranda Maps Pengaturan Dukungan; do
     SIMCTL_CHILD_FIVEINDO_PREVIEW_PAGE="$page" xcrun simctl launch "$device" id.fiveindo.rp
     sleep 4
     xcrun simctl io "$device" screenshot "$destination/$page.png"
+    # simctl captures the physical display buffer in portrait on some runtimes.
+    size="$(sips -g pixelWidth -g pixelHeight "$destination/$page.png")"
+    if (( $(awk '/pixelHeight/{print $2}' <<<"$size") > $(awk '/pixelWidth/{print $2}' <<<"$size") )); then
+        sips -r 270 "$destination/$page.png" >/dev/null
+    fi
     xcrun simctl terminate "$device" id.fiveindo.rp
 done

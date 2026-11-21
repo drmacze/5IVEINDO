@@ -96,10 +96,22 @@ private extension View {
     }
     @ViewBuilder func actionStyle(prominent: Bool = false) -> some View {
         if #available(iOS 26.0, *) {
-            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass) }
+            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass).tint(.white) }
         } else {
-            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
+            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered).tint(.white) }
         }
+    }
+}
+
+private enum Artwork {
+    static let vinewood = image("Vinewood", "jpg")
+    static let brand = image("BrandLandscape", "jpg")
+    static let mark = image("AppIcon60@2x", "png")
+
+    private static func image(_ name: String, _ ext: String) -> UIImage {
+        guard let url = Bundle.main.url(forResource: name, withExtension: ext),
+              let image = UIImage(contentsOfFile: url.path) else { return UIImage() }
+        return image
     }
 }
 
@@ -171,6 +183,11 @@ private struct Launcher: View {
         .sheet(isPresented: $importMap) { MapPicker(image: $importedMap) }
         .task {
             #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["FIVEINDO_PREVIEW_PAGE"] == "Dukungan" {
+                intro = false
+                whitelist()
+                return
+            }
             if let testPage = ProcessInfo.processInfo.environment["FIVEINDO_PREVIEW_PAGE"],
                let destination = Page(rawValue: testPage) {
                 page = destination
@@ -194,7 +211,7 @@ private struct Launcher: View {
             ZStack {
                 Color(white: 0.065)
                 if page == .home {
-                    Image("Vinewood.jpg").resizable().scaledToFill()
+                    Image(uiImage: Artwork.vinewood).resizable().scaledToFill()
                         .frame(width:geo.size.width,height:geo.size.height).clipped()
                     LinearGradient(colors:[.black.opacity(0.86),.black.opacity(0.34),.black.opacity(0.02)],startPoint:.leading,endPoint:.trailing)
                     LinearGradient(colors:[.clear,.black.opacity(0.54)],startPoint:.center,endPoint:.bottom)
@@ -254,7 +271,7 @@ private struct Launcher: View {
                 }.actionStyle().accessibilityLabel("Kembali")
             }
             if page == .home {
-                Image("AppIcon60@2x.png").resizable().frame(width:30,height:30).clipShape(RoundedRectangle(cornerRadius:8))
+                Image(uiImage: Artwork.mark).resizable().frame(width:30,height:30).clipShape(RoundedRectangle(cornerRadius:8))
                 Text("5IVEINDO").font(.subheadline.weight(.bold)).tracking(1.6)
             } else { Text(page.rawValue).font(.title2.weight(.semibold)) }
             Spacer()
@@ -329,9 +346,9 @@ private struct Launcher: View {
                             HStack { Image(systemName:"lock"); Spacer(); Text("Segera hadir").font(.caption2) }.foregroundStyle(.secondary)
                             Text(row[0]).font(.headline)
                             Text(row[2] + " · " + row[3]).font(.caption).foregroundStyle(.secondary)
-                            Text("(–)").font(.caption.monospacedDigit())
+                            Text("(-)").font(.caption.monospacedDigit())
                         }.padding(15).frame(maxWidth:.infinity,minHeight:112,alignment:.topLeading)
-                         .background(Color.white.opacity(0.07),in:panel)
+                         .materialPanel(panel)
                     }
                 }
             }
@@ -384,7 +401,7 @@ private struct Launcher: View {
             TextField("Nama tampilan",text:$model.displayName).textFieldStyle(.roundedBorder)
             Text("Username berisi 3–24 huruf, angka, atau garis bawah.").font(.caption).foregroundStyle(.secondary)
             Button("Simpan profil") { model.send("profile",["username":model.username,"displayName":model.displayName]) }.actionStyle(prominent:true)
-        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(.thinMaterial,in:panel)
+        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).materialPanel(panel)
     }
     private var preferences: some View {
         VStack(alignment:.leading,spacing:12) {
@@ -394,7 +411,7 @@ private struct Launcher: View {
             Toggle("Kunci aplikasi",isOn:Binding(get:{model.locked},set:{model.pendingLock = true;model.send("lock",["enabled":$0])})).disabled(model.pendingLock)
             Divider()
             Button("Atur manifest paket RP") { model.send("manifest") }.actionStyle().disabled(model.loading)
-        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(.thinMaterial,in:panel)
+        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).materialPanel(panel)
     }
 }
 
@@ -405,7 +422,7 @@ private struct Opening: View {
         GeometryReader { geo in
             ZStack {
                 Color.black
-                Image("BrandLandscape.jpg").resizable().scaledToFit()
+                Image(uiImage: Artwork.brand).resizable().scaledToFit()
                     .frame(maxWidth:geo.size.width*0.68,maxHeight:geo.size.height*0.68)
                     .overlay {
                         LinearGradient(colors:[.clear,.white.opacity(0.33),.clear], startPoint:.leading,endPoint:.trailing)

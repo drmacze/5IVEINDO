@@ -59,9 +59,18 @@ final class AtlasScroll: UIScrollView, UIScrollViewDelegate {
             setZoomScale(1, animated:false)
             raster.frame = CGRect(origin:.zero,size:size)
             contentSize = size
-            setZoomScale(minimumZoomScale, animated:false)
-            centerMap()
-            contentOffset = CGPoint(x:-contentInset.left,y:-contentInset.top)
+            if raster.image === atlas {
+                // Begin over the city streets. The overview button always fits the entire island.
+                let cityScale = min(maximumZoomScale, max(minimumZoomScale, bounds.width / (size.width * 0.66)))
+                let viewport = CGSize(width: bounds.width / cityScale, height: bounds.height / cityScale)
+                let city = CGPoint(x: size.width * 0.51, y: size.height * 0.77)
+                zoom(to: CGRect(x: city.x - viewport.width / 2, y: city.y - viewport.height / 2,
+                                width: viewport.width, height: viewport.height), animated: false)
+            } else {
+                setZoomScale(minimumZoomScale, animated:false)
+                centerMap()
+                contentOffset = CGPoint(x:-contentInset.left,y:-contentInset.top)
+            }
         }
     }
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { raster }
