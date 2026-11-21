@@ -11,6 +11,7 @@ app="$work/Payload/5IVEINDO.app"
 mkdir -p "$app"
 cp "$project/App/Info.plist" "$project/App/BrandLandscape.jpg" "$project/App/"AppIcon*.png "$app/"
 cp "$project/App/Native/"* "$app/"
+cp -R "$project/App/en.lproj" "$app/"
 cp -R "$project/App/Interface/Audio" "$app/Audio"
 python3 - "$app/Info.plist" "${FIVEINDO_STATS_URL:-}" <<'PYBUILD'
 import plistlib, sys

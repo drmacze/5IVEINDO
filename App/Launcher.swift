@@ -113,9 +113,9 @@ private extension View {
     }
     @ViewBuilder func actionStyle(prominent: Bool = false) -> some View {
         if #available(iOS 26.0, *) {
-            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass).tint(.white) }
+            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass).tint(.primary) }
         } else {
-            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered).tint(.white) }
+            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered).tint(.primary) }
         }
     }
 }
@@ -137,6 +137,7 @@ private struct Launcher: View {
     @ObservedObject var model: LauncherModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scene
+    @AppStorage("launcher.language") private var language = "id"
     @AppStorage("notify.news") private var notifyNews = true
     @AppStorage("notify.events") private var notifyEvents = true
     @AppStorage("notify.maintenance") private var notifyMaintenance = true
@@ -189,6 +190,7 @@ private struct Launcher: View {
             if intro { Opening(reduced: reduceMotion) }
         }
         .preferredColorScheme(theme == "Sistem" ? nil : (theme == "Terang" ? .light : .dark))
+        .environment(\.locale, Locale(identifier: language))
         .environment(\.launcherGlass, glass)
         .tint(signal)
         .overlay(alignment: .topTrailing) {
@@ -285,7 +287,7 @@ private struct Launcher: View {
         } label: {
             Image(systemName:"ellipsis").frame(width:44,height:44)
                 .background([Page.rules,.guide,.help].contains(page) ? .white.opacity(0.18) : .clear,in:Circle())
-        }.tint(.white).accessibilityLabel("Panduan dan bantuan")
+        }.tint(.primary).accessibilityLabel("Panduan dan bantuan")
     }
     private var header: some View {
         HStack(spacing:10) {
@@ -419,7 +421,9 @@ private struct Launcher: View {
     }
     private var profile: some View {
         VStack(alignment:.leading,spacing:10) {
-            heading("Akun & profil")
+            heading(language == "en" ? "Account & profile" : "Akun & profil")
+            Text(model.codeReady ? (language == "en" ? "Whitelist request recorded" : "Permintaan whitelist tercatat") : (language == "en" ? "Whitelist pending confirmation" : "Whitelist menunggu konfirmasi"))
+                .font(.caption).foregroundStyle(.secondary)
             Button("Buka profil Social") { open(.player) }
             Text("Profil launcher di perangkat").font(.caption)
             Button { model.send("avatar") } label: { Label("Pilih foto dari Galeri",systemImage:"photo") }.actionStyle()
@@ -431,7 +435,7 @@ private struct Launcher: View {
     }
     private var preferences: some View {
         VStack(alignment:.leading,spacing:12) {
-            heading("Notifikasi")
+            heading(language == "en" ? "Notifications" : "Notifikasi")
             DisclosureGroup("Kategori notifikasi") {
                 Toggle("Pengumuman server",isOn:$notifyNews)
                 Toggle("Maintenance & restart",isOn:$notifyMaintenance)
@@ -440,20 +444,29 @@ private struct Launcher: View {
                 Text("Preferensi tersimpan di perangkat. Pengiriman push belum diaktifkan.").font(.caption)
             }
             Divider()
-            heading("Tampilan & personalisasi")
-            Picker("Tema", selection:$theme) { ForEach(["Gelap","Terang","Sistem"],id:\.self) { Text($0) } }.pickerStyle(.segmented)
+            heading(language == "en" ? "Appearance" : "Tampilan & personalisasi")
+            Picker("Bahasa",selection:$language) { Text("Indonesia").tag("id"); Text("English").tag("en") }
+            Picker("Tema", selection:$theme) { ForEach(["Gelap","Terang","Sistem"],id:\.self) { Text(LocalizedStringKey($0)).tag($0) } }.pickerStyle(.segmented)
             Toggle("Liquid Glass pada panel",isOn:$glass)
             Text("Redupkan latar").font(.caption)
             Slider(value:$dim,in:0.25...0.92)
             Toggle("Respons haptik",isOn:$haptics)
             Toggle("Bunyi antarmuka",isOn:Binding(get:{model.sound},set:{model.apply(["sound":$0]);model.send("sound",["enabled":$0])}))
             Divider()
-            heading("Privasi & keamanan")
+            heading(language == "en" ? "Privacy & security" : "Privasi & keamanan")
             Toggle("Kunci aplikasi",isOn:Binding(get:{model.locked},set:{model.pendingLock = true;model.send("lock",["enabled":$0])})).disabled(model.pendingLock)
             Divider()
-            heading("Tentang 5IVEINDO")
+            DisclosureGroup("Data aplikasi") {
+                Text("Profil launcher dan preferensi disimpan di perangkat. Pesan, klip, dan pengikut disimpan di layanan Social. Untuk menghapus akun Social, buka Profil → Keamanan akun.")
+                    .font(.caption)
+            }
+            heading(language == "en" ? "About 5IVEINDO" : "Tentang 5IVEINDO")
             Text("Versi " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—") + " · Build " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")).font(.caption)
             Button("Bantuan dan dukungan") { open(.help) }
+            DisclosureGroup("Changelog") { Text("0.6 · Social, profil pemain, video latar tanpa suara, dan tema aplikasi.").font(.caption) }
+            Link("Periksa pembaruan", destination: URL(string:"https://github.com/drmacze/5IVEINDO/releases")!)
+            Link("Laporkan bug", destination: URL(string:"https://github.com/drmacze/5IVEINDO/issues")!)
+            Text("5IVEINDO · GTA V IOS Indonesia").font(.caption)
             Button("Atur manifest paket RP") { model.send("manifest") }.actionStyle().disabled(model.loading)
         }.padding(16).frame(maxWidth:.infinity,alignment:.leading).materialPanel(panel)
     }

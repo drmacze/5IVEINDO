@@ -26,11 +26,27 @@ function client(){
     me=result.me;root.replaceChildren();
     const nav=node("nav");for(const key of ["Chat","Media","Welcome","Profil"]){const b=action(key,()=>show(key));b.classList.toggle("active",key===tab);nav.append(b);}root.append(nav);
     if(next==="Profil"){
-      const p=result.profile, card=node("article");card.append(node("h2",p.name),node("small","ID pemain Social · "+p.id));
+      const p=result.profile, card=node("article");if(p.hasAvatar){const image=node("img");image.src="/social/avatar?id="+p.id;image.width=56;image.height=56;image.style.borderRadius="50%";card.append(image);}
+      card.append(node("h2",p.display||p.name),node("small","@"+p.name+" · ID Social "+p.id));
       const stats=node("section");for(const [v,k] of [[p.followers,"Pengikut"],[p.following,"Mengikuti"],[p.clips,"Klip"]]){const cell=node("div");cell.append(node("strong",v),node("small",k));stats.append(cell);}
       card.append(stats,node("p","Waktu bermain · Menunggu data sesi game"));
       if(p.id!==me.id)card.append(action(p.followed?"Berhenti mengikuti":"Ikuti",async()=>{await api("follow",{id:p.id,remove:!!p.followed});await show("Profil",p.id);}));
       else {
+        const edit=node("details");edit.append(node("summary","Edit profil Social"));
+        const username=node("input"),display=node("input"),file=node("input");username.value=p.name;display.value=p.display||"";display.placeholder="Nama tampilan";file.type="file";file.accept="image/*";
+        edit.append(username,display,file,action("Simpan",async()=>{
+          let image=null;
+          if(file.files[0]){
+            const url=URL.createObjectURL(file.files[0]);
+            try{const photo=new Image();photo.src=url;await photo.decode();
+              const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
+              const side=Math.min(photo.naturalWidth,photo.naturalHeight);
+              canvas.getContext("2d").drawImage(photo,(photo.naturalWidth-side)/2,(photo.naturalHeight-side)/2,side,side,0,0,256,256);
+              image=canvas.toDataURL("image/jpeg",0.74).split(",")[1];
+            }finally{URL.revokeObjectURL(url);}
+          }
+          await api("edit",{name:username.value.trim(),display:display.value.trim(),image});await show("Profil");
+        }));card.append(edit);
         const account=node("details");account.append(node("summary","Keamanan akun"));
         const password=node("input");password.type="password";password.placeholder="Konfirmasi kata sandi";password.autocomplete="current-password";
         account.append(action("Keluar dari perangkat lain",async()=>{await api("revoke",{});status.textContent="Sesi perangkat lain ditutup.";}),node("p","Hapus akun beserta pesan, klip, dan koneksi pengikut secara permanen."),password,action("Hapus akun saya",async()=>{await api("account",{password:password.value});me=null;login();}));
@@ -82,5 +98,5 @@ function client(){
 }
 export function socialPage(){
  const nonce=crypto.randomUUID();
- return new Response('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{font:16px system-ui;color-scheme:light dark}body{margin:0;padding:8px 14px;color:CanvasText;background:Canvas}main{max-width:820px;margin:auto}nav,header,footer,section,form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{position:sticky;top:0;padding:8px 0;background:Canvas;z-index:1}button,input{font:inherit;padding:8px 13px;border-radius:14px;border:1px solid #8886;background:transparent;color:inherit}button.active,form button:first-of-type{background:#a21930;color:white}article,form{padding:12px 0;border-bottom:1px solid #8885}input{min-width:0;flex:1}form small:empty{display:none}h2{margin:4px 0}footer button,header button{font-size:14px}header button{border:0;padding-left:0;font-weight:650}small{opacity:.75}p,blockquote{overflow-wrap:anywhere}blockquote{border-left:2px solid #bc3645;margin:6px 0;padding-left:8px}video{max-width:100%;max-height:45vh}section{gap:25px;margin:16px 0}section strong,section small{display:block}strong{font-size:25px}[role=status]:empty{display:none}</style><body><p role="status"></p><main></main><script nonce="'+nonce+'">('+client.toString()+')()</script></body></html>',{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src \'self\'; script-src \'nonce-"+nonce+"\'; style-src \'unsafe-inline\'; object-src \'none\'; frame-ancestors \'none\'; base-uri \'none\'" }});
+ return new Response('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{font:16px system-ui;color-scheme:light dark}body{margin:0;padding:8px 14px;color:CanvasText;background:Canvas}main{max-width:820px;margin:auto}nav,header,footer,section,form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{position:sticky;top:0;padding:8px 0;background:Canvas;z-index:1}button,input{font:inherit;padding:8px 13px;border-radius:14px;border:1px solid #8886;background:transparent;color:inherit}button.active,form button:first-of-type{background:#a21930;color:white}article,form{padding:12px 0;border-bottom:1px solid #8885}input{min-width:0;flex:1}form small:empty{display:none}h2{margin:4px 0}footer button,header button{font-size:14px}header button{border:0;padding-left:0;font-weight:650}small{opacity:.75}p,blockquote{overflow-wrap:anywhere}blockquote{border-left:2px solid #bc3645;margin:6px 0;padding-left:8px}video{max-width:100%;max-height:45vh}section{gap:25px;margin:16px 0}section strong,section small{display:block}strong{font-size:25px}[role=status]:empty{display:none}</style><body><p role="status"></p><main></main><script nonce="'+nonce+'">('+client.toString()+')()</script></body></html>',{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src \'self\'; script-src \'nonce-"+nonce+"\'; style-src \'unsafe-inline\'; img-src \'self\' blob:; object-src \'none\'; frame-ancestors \'none\'; base-uri \'none\'" }});
 }

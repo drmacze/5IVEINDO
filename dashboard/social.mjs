@@ -22,7 +22,7 @@ export async function social(req,env,parse) {
   const me=hash && await db.prepare("SELECT u.id,u.name FROM social_session s JOIN social_user u ON u.id=s.uid WHERE hash=? AND expires>unixepoch()").bind(hash).first();
   if(route==="/social/auth" && method==="POST"){
     const data=(await parse(req,1024))?.value;
-    if(!data || !["login","register"].includes(data.mode) || !/^[A-Za-z0-9_]{3,24}$/.test(data.name??"") || typeof data.password!=="string" || data.password.length<12 || data.password.length>128) return fail("Gunakan username 3–24 karakter dan kata sandi 12–128 karakter.");
+    if(!data || !["login","register"].includes(data.mode) || typeof data.name!=="string" || !/^[A-Za-z0-9_]{3,24}$/.test(data.name??"") || typeof data.password!=="string" || data.password.length<12 || data.password.length>128) return fail("Gunakan username 3–24 karakter dan kata sandi 12–128 karakter.");
     const window=Math.floor(Date.now()/600000);
     const bucket=window+"-"+await digest(req.headers.get("CF-Connecting-IP")||"local");
     await db.prepare("DELETE FROM social_auth_limit WHERE bucket<?").bind(String(window)+"-").run();
@@ -53,9 +53,25 @@ export async function social(req,env,parse) {
     await db.prepare("DELETE FROM social_user WHERE id=?").bind(id).run();
     return json({},200,cookie("",0));
   }
+  if(route==="/social/avatar" && method==="GET"){
+    const avatar=await db.prepare("SELECT avatar FROM social_user WHERE id=?").bind(Number(url.searchParams.get("id"))).first("avatar");
+    return avatar ? new Response(new Uint8Array(avatar),{headers:{"Content-Type":"image/jpeg","Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}}) : fail("Avatar belum diatur.",404);
+  }
+  if(route==="/social/edit" && method==="POST"){
+    const data=(await parse(req,160000))?.value;
+    if(typeof data?.display!=="string" || data.display.trim().length>40 || typeof data.name!=="string" || !/^[A-Za-z0-9_]{3,24}$/.test(data.name)) return fail("Periksa nama dan username.");
+    let avatar=null;
+    if(data.image){
+      if(typeof data.image!=="string" || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(data.image)) return fail("Pilih foto JPEG.");
+      try{avatar=Uint8Array.from(atob(data.image),c=>c.charCodeAt(0)).buffer;}catch{return fail("Foto tidak valid.");}
+    }
+    const updated=await db.prepare("UPDATE OR IGNORE social_user SET name=?,display=?,avatar=coalesce(?,avatar) WHERE id=?").bind(data.name,data.display.trim(),avatar,id).run();
+    if((updated.meta?.changes??updated.changes)===0) return fail("Username sudah digunakan.",409);
+    return json({ok:true});
+  }
   if(route==="/social/profile" && method==="GET"){
     const target=Number(url.searchParams.get("id")||id);
-    const profile=await db.prepare("SELECT id,name,joined,(SELECT count(*) FROM social_follow WHERE target=u.id) followers,(SELECT count(*) FROM social_follow WHERE uid=u.id) following,(SELECT count(*) FROM social_post WHERE uid=u.id AND clip IS NOT NULL) clips,EXISTS(SELECT 1 FROM social_follow WHERE target=u.id AND uid=?) followed FROM social_user u WHERE id=?").bind(id,target).first();
+    const profile=await db.prepare("SELECT id,name,display, avatar IS NOT NULL AS hasAvatar,joined,(SELECT count(*) FROM social_follow WHERE target=u.id) followers,(SELECT count(*) FROM social_follow WHERE uid=u.id) following,(SELECT count(*) FROM social_post WHERE uid=u.id AND clip IS NOT NULL) clips,EXISTS(SELECT 1 FROM social_follow WHERE target=u.id AND uid=?) followed FROM social_user u WHERE id=?").bind(id,target).first();
     return profile ? json({me,profile}) : fail("Profil tidak ditemukan.",404);
   }
   if(route==="/social/feed" && method==="GET"){
