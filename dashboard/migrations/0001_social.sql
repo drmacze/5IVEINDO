@@ -1,0 +1,10 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE social_user(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, display TEXT NOT NULL DEFAULT '', avatar BLOB, salt TEXT NOT NULL, verifier TEXT NOT NULL, joined INTEGER NOT NULL DEFAULT(unixepoch()), last_post INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE social_session(hash TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES social_user ON DELETE CASCADE, expires INTEGER NOT NULL);
+CREATE INDEX social_session_user ON social_session(uid);
+CREATE TABLE social_follow(uid INTEGER NOT NULL REFERENCES social_user ON DELETE CASCADE, target INTEGER NOT NULL REFERENCES social_user ON DELETE CASCADE, PRIMARY KEY(uid,target), CHECK(uid<>target));
+CREATE TABLE social_post(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL REFERENCES social_user ON DELETE CASCADE, body TEXT NOT NULL, parent INTEGER REFERENCES social_post ON DELETE SET NULL, clip BLOB, created INTEGER NOT NULL DEFAULT(unixepoch()));
+CREATE TRIGGER social_cooldown BEFORE INSERT ON social_post WHEN (SELECT last_post FROM social_user WHERE id=NEW.uid)>unixepoch()-5 BEGIN SELECT RAISE(ABORT,'social_cooldown'); END;
+CREATE TRIGGER social_post_clock AFTER INSERT ON social_post BEGIN UPDATE social_user SET last_post=unixepoch() WHERE id=NEW.uid; END;
+CREATE TABLE social_reaction(uid INTEGER NOT NULL REFERENCES social_user ON DELETE CASCADE, post INTEGER NOT NULL REFERENCES social_post ON DELETE CASCADE, emoji TEXT NOT NULL, PRIMARY KEY(uid,post,emoji));
+CREATE TABLE social_auth_limit(bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL);

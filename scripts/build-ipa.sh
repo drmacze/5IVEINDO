@@ -11,6 +11,7 @@ app="$work/Payload/5IVEINDO.app"
 mkdir -p "$app"
 cp "$project/App/Info.plist" "$project/App/BrandLandscape.jpg" "$project/App/"AppIcon*.png "$app/"
 cp "$project/App/Native/"* "$app/"
+cp -R "$project/App/en.lproj" "$app/"
 cp -R "$project/App/Interface/Audio" "$app/Audio"
 python3 - "$app/Info.plist" "${FIVEINDO_STATS_URL:-}" <<'PYBUILD'
 import plistlib, sys
@@ -46,7 +47,7 @@ frameworks=(-framework UIKit -framework Foundation -framework PhotosUI -framewor
 xcrun --sdk iphoneos clang -isysroot "$sdk" -arch arm64 -miphoneos-version-min=16.3 \
     "${options[@]}" -c "$project/App/main.m" -o "$work/main.o"
 xcrun --sdk iphoneos swiftc -swift-version 5 -O -parse-as-library -sdk "$sdk" -target arm64-apple-ios16.3 \
-    "$project/App/Launcher.swift" "$project/App/Atlas.swift" "$work/main.o" "${frameworks[@]}" -o "$app/FiveIndo"
+    "$project/App/Launcher.swift" "$project/App/Atlas.swift" "$project/App/Community.swift" "$work/main.o" "${frameworks[@]}" -o "$app/FiveIndo"
 /usr/libexec/PlistBuddy -c "Add :DTPlatformName string iphoneos" "$app/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :DTSDKName string iphoneos$(xcrun --sdk iphoneos --show-sdk-version)" "$app/Info.plist"
 

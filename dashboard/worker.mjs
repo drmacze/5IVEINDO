@@ -1,3 +1,4 @@
+import {social} from "./social.mjs";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const encode = new TextEncoder();
 const noCache = {"cache-control":"no-store","x-content-type-options":"nosniff"};
@@ -90,6 +91,7 @@ export default {
   async fetch(request, env) {
     const {pathname}=new URL(request.url);
     try {
+      if (pathname === "/social" || pathname.startsWith("/social/")) return await social(request,env,parse);
       if (pathname === "/" && request.method === "GET") return dashboard(await metrics(env));
       if (!env.DB) return json({error:"database_not_configured"},503);
       if (pathname === "/api/whitelist" && request.method === "POST") return await register(request, env.DB);
